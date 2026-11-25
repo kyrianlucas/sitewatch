@@ -18,5 +18,5 @@ USER appuser
 
 EXPOSE 8000
 
-# Bring the database tables up to date, then start the server
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"]
+# Update the database tables, create the first accounts, then start the server
+CMD ["sh", "-c", "alembic upgrade head && python -m app.seed && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"]

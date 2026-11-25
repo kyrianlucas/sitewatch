@@ -1,41 +1,104 @@
-import { useEffect, useState } from 'react'
-
-const CHECK_EVERY_MS = 5000
-
-const MESSAGES = {
-  checking: 'Checking…',
-  online: 'System online',
-  offline: 'System offline: cannot reach the backend or database',
-}
+import { useCallback, useEffect, useState } from 'react'
+import { api, setLoggedOutHandler } from './api.js'
+import SystemStatus from './components/SystemStatus.jsx'
+import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import UsersPage from './pages/UsersPage.jsx'
 
 export default function App() {
-  const [status, setStatus] = useState('checking')
+  const [user, setUser] = useState(null)
+  // 'loading' until we know whether this browser is already logged in
+  const [state, setState] = useState('loading')
+  const [page, setPage] = useState('home')
+  const [logoutError, setLogoutError] = useState('')
 
-  useEffect(() => {
-    async function checkHealth() {
-      try {
-        // Give up after a few seconds: no answer must not look like "online"
-        const response = await fetch('/api/health', {
-          signal: AbortSignal.timeout(4000),
-        })
-        setStatus(response.ok ? 'online' : 'offline')
-      } catch {
-        setStatus('offline')
-      }
-    }
-
-    checkHealth()
-    const timer = setInterval(checkHealth, CHECK_EVERY_MS)
-    return () => clearInterval(timer)
+  const showLogin = useCallback(() => {
+    setUser(null)
+    setPage('home')
+    setLogoutError('')
+    setState('ready')
   }, [])
 
+  const loadUser = useCallback(async () => {
+    setState('loading')
+    try {
+      setUser(await api('/auth/me'))
+      setState('ready')
+    } catch (error) {
+      // 401 just means "not logged in", so show the login page
+      if (error.status === 401) showLogin()
+      else setState('error')
+    }
+  }, [showLogin])
+
+  useEffect(() => {
+    setLoggedOutHandler(showLogin)
+    loadUser()
+  }, [showLogin, loadUser])
+
+  async function logOut() {
+    try {
+      await api('/auth/logout', { method: 'POST' })
+      showLogin()
+    } catch {
+      // Don't pretend to be logged out: the next person could use this account
+      setLogoutError('Could not log out. You are still logged in.')
+    }
+  }
+
   return (
-    <main>
-      <h1>SiteWatch</h1>
-      <p>Confined space entry monitoring</p>
-      <p className={`status status-${status}`} role="status">
-        {MESSAGES[status]}
-      </p>
-    </main>
+    <>
+      <header className="topbar">
+        <strong className="brand">SiteWatch</strong>
+        {user && (
+          <nav>
+            <button
+              className="link"
+              aria-current={page === 'home' ? 'page' : undefined}
+              onClick={() => setPage('home')}
+            >
+              Home
+            </button>
+            {user.role === 'supervisor' && (
+              <button
+                className="link"
+                aria-current={page === 'users' ? 'page' : undefined}
+                onClick={() => setPage('users')}
+              >
+                Users
+              </button>
+            )}
+          </nav>
+        )}
+        <SystemStatus />
+        {user && (
+          <div className="account">
+            <span>
+              {user.full_name} <span className="badge">{user.role}</span>
+            </span>
+            <button onClick={logOut}>Log out</button>
+          </div>
+        )}
+      </header>
+      <main>
+        {logoutError && (
+          <p className="error" role="alert">
+            {logoutError}
+          </p>
+        )}
+        {state === 'loading' && <p>Loading…</p>}
+        {state === 'error' && (
+          <>
+            <p className="error" role="alert">
+              Cannot reach the server.
+            </p>
+            <button onClick={loadUser}>Try again</button>
+          </>
+        )}
+        {state === 'ready' && !user && <LoginPage onLogin={setUser} />}
+        {state === 'ready' && user && page === 'home' && <HomePage user={user} />}
+        {state === 'ready' && user?.role === 'supervisor' && page === 'users' && <UsersPage />}
+      </main>
+    </>
   )
 }

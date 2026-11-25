@@ -1,14 +1,13 @@
 """Entry point of the SiteWatch backend."""
 
 import logging
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import Db
+from app.routers import auth, users
 
 logger = logging.getLogger(__name__)
 
@@ -20,8 +19,12 @@ app = FastAPI(
 )
 
 
+app.include_router(auth.router)
+app.include_router(users.router)
+
+
 @app.get("/api/health")
-def health(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
+def health(db: Db) -> dict[str, str]:
     """Report whether the backend is running and can reach the database."""
     try:
         db.execute(text("SELECT 1"))

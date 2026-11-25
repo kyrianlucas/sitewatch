@@ -6,6 +6,8 @@ import os
 # This must happen before anything from `app` is imported.
 if not os.environ["POSTGRES_DB"].endswith("_test"):
     os.environ["POSTGRES_DB"] += "_test"
+# Test with the safe setting, whatever .env says
+os.environ["COOKIE_SECURE"] = "true"
 
 import pytest
 from alembic import command
@@ -14,7 +16,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from app.config import get_settings
+from app.database import Base, SessionLocal, engine
 from app.main import app
+from app.models import Role, User
+from app.security import hash_password
+
+TEST_PASSWORD = "correct-horse-battery"
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -36,8 +43,80 @@ def test_database():
     command.upgrade(Config("alembic.ini"), "head")
 
 
+@pytest.fixture(autouse=True)
+def clean_tables(test_database):
+    """Start every test with empty tables, so tests cannot affect each other."""
+    assert engine.url.database.endswith("_test")
+    with engine.begin() as connection:
+        for table in reversed(Base.metadata.sorted_tables):
+            connection.execute(table.delete())
+
+
 @pytest.fixture
-def client():
-    """A fake browser that can call our API."""
-    with TestClient(app) as test_client:
-        yield test_client
+def db():
+    with SessionLocal() as session:
+        yield session
+
+
+@pytest.fixture
+def make_client():
+    """Make fake browsers, each with its own cookies."""
+    clients = []
+
+    def make() -> TestClient:
+        # https, because login cookies are only sent over HTTPS
+        test_client = TestClient(app, base_url="https://testserver")
+        clients.append(test_client)
+        return test_client
+
+    yield make
+    for test_client in clients:
+        test_client.close()
+
+
+@pytest.fixture
+def client(make_client):
+    """A browser that is not logged in."""
+    return make_client()
+
+
+@pytest.fixture
+def make_user(db):
+    def make(username: str, role: Role) -> User:
+        user = User(
+            username=username,
+            full_name=username.title(),
+            password_hash=hash_password(TEST_PASSWORD),
+            role=role,
+        )
+        db.add(user)
+        db.commit()
+        return user
+
+    return make
+
+
+@pytest.fixture
+def log_in(make_client, make_user):
+    """Create a user and return a browser logged in as them."""
+
+    def log_in_as(username: str, role: Role) -> TestClient:
+        make_user(username, role)
+        browser = make_client()
+        response = browser.post(
+            "/api/auth/login", json={"username": username, "password": TEST_PASSWORD}
+        )
+        assert response.status_code == 200
+        return browser
+
+    return log_in_as
+
+
+@pytest.fixture
+def supervisor(log_in):
+    return log_in("sam", Role.SUPERVISOR)
+
+
+@pytest.fixture
+def attendant(log_in):
+    return log_in("alex", Role.ATTENDANT)

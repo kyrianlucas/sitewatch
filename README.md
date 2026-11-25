@@ -6,9 +6,9 @@ Real-time confined space entry monitoring for industrial sites.
 
 ## Run it
 
-1. Copy `.env.example` to `.env` and change the password.
+1. Copy `.env.example` to `.env` and change all the passwords.
 2. Run `docker compose up --build`.
-3. Open http://localhost:5173.
+3. Open http://localhost:5173 and log in as `supervisor` or `attendant`, with the passwords from your `.env`.
 
 ## Run the tests
 

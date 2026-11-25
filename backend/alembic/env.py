@@ -2,6 +2,7 @@
 
 from alembic import context
 
+from app import models  # noqa: F401  (makes Alembic aware of the tables)
 from app.database import Base, engine
 
 # Alembic compares these tables with the real database to write migrations
