@@ -1,10 +1,12 @@
 """The shape of the data that goes in and out of the API."""
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer
 
+from app.limits import LIMIT_RULES, exact
 from app.models import Role
 
 
@@ -52,4 +54,51 @@ class UserOut(BaseModel):
     username: str
     full_name: str
     role: Role
+    created_at: datetime
+
+
+def _whole_number(field: str):
+    rule = LIMIT_RULES[field]
+    # strict: accept 5, but not "5" or true
+    return Field(strict=True, ge=int(rule.lowest), le=int(rule.highest))
+
+
+def _gas_limit(field: str):
+    rule = LIMIT_RULES[field]
+    # One decimal place, because extra digits would be rounded when stored
+    return Field(ge=exact(rule.lowest), le=exact(rule.highest), decimal_places=1)
+
+
+# Exact inside Python, but sent to the browser as an ordinary number
+GasLevel = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+
+
+class SpaceIn(BaseModel):
+    """Details needed to create or edit a space. Every limit must be stated."""
+
+    name: Name
+    location: Name
+    max_entrants: Annotated[int, _whole_number("max_entrants")]
+    check_in_minutes: Annotated[int, _whole_number("check_in_minutes")]
+    h2s_max: Annotated[GasLevel, _gas_limit("h2s_max")]
+    o2_min: Annotated[GasLevel, _gas_limit("o2_min")]
+    o2_max: Annotated[GasLevel, _gas_limit("o2_max")]
+    lel_max: Annotated[GasLevel, _gas_limit("lel_max")]
+    co_max: Annotated[GasLevel, _gas_limit("co_max")]
+
+
+class SpaceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    location: str
+    is_open: bool
+    max_entrants: int
+    check_in_minutes: int
+    h2s_max: GasLevel
+    o2_min: GasLevel
+    o2_max: GasLevel
+    lel_max: GasLevel
+    co_max: GasLevel
     created_at: datetime

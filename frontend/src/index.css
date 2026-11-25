@@ -169,3 +169,76 @@ td {
   color: var(--danger);
   border-color: var(--danger);
 }
+
+.page-heading,
+.space-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.page-heading {
+  margin-bottom: 1rem;
+}
+
+.page-heading h1,
+.space-heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.space-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.space-grid .card {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.space p {
+  margin: 0.25rem 0 1rem;
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+dt {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0 1.25rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.permit-open {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.permit-closed {
+  color: var(--muted);
+}

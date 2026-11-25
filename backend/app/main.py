@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import Db
-from app.routers import auth, users
+from app.routers import auth, spaces, users
 
 logger = logging.getLogger(__name__)
 
@@ -18,8 +18,8 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
 )
 
-
 app.include_router(auth.router)
+app.include_router(spaces.router)
 app.include_router(users.router)
 
 

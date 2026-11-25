@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, setLoggedOutHandler } from './api.js'
 import SystemStatus from './components/SystemStatus.jsx'
-import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import SpacesPage from './pages/SpacesPage.jsx'
 import UsersPage from './pages/UsersPage.jsx'
 
 export default function App() {
   const [user, setUser] = useState(null)
   // 'loading' until we know whether this browser is already logged in
   const [state, setState] = useState('loading')
-  const [page, setPage] = useState('home')
+  const [page, setPage] = useState('spaces')
   const [logoutError, setLogoutError] = useState('')
 
   const showLogin = useCallback(() => {
     setUser(null)
-    setPage('home')
+    setPage('spaces')
     setLogoutError('')
     setState('ready')
   }, [])
@@ -54,10 +54,10 @@ export default function App() {
           <nav>
             <button
               className="link"
-              aria-current={page === 'home' ? 'page' : undefined}
-              onClick={() => setPage('home')}
+              aria-current={page === 'spaces' ? 'page' : undefined}
+              onClick={() => setPage('spaces')}
             >
-              Home
+              Spaces
             </button>
             {user.role === 'supervisor' && (
               <button
@@ -96,7 +96,7 @@ export default function App() {
           </>
         )}
         {state === 'ready' && !user && <LoginPage onLogin={setUser} />}
-        {state === 'ready' && user && page === 'home' && <HomePage user={user} />}
+        {state === 'ready' && user && page === 'spaces' && <SpacesPage user={user} />}
         {state === 'ready' && user?.role === 'supervisor' && page === 'users' && <UsersPage />}
       </main>
     </>

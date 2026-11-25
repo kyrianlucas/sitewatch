@@ -1,9 +1,22 @@
 """The database tables, written as Python classes."""
 
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    false,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -49,3 +62,54 @@ class LoginSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship()
+
+
+class Space(Base):
+    """A confined space and its entry permit."""
+
+    __tablename__ = "spaces"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    location: Mapped[str] = mapped_column(String(100))
+    # A new permit starts closed. Someone has to decide to open it.
+    is_open: Mapped[bool] = mapped_column(default=False, server_default=false())
+    max_entrants: Mapped[int]
+    check_in_minutes: Mapped[int]
+
+    # Numeric stores exact values. Ordinary floats can be slightly off.
+    h2s_max: Mapped[Decimal] = mapped_column(Numeric(5, 1))
+    o2_min: Mapped[Decimal] = mapped_column(Numeric(5, 1))
+    o2_max: Mapped[Decimal] = mapped_column(Numeric(5, 1))
+    lel_max: Mapped[Decimal] = mapped_column(Numeric(5, 1))
+    co_max: Mapped[Decimal] = mapped_column(Numeric(5, 1))
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint("max_entrants > 0", name="max_entrants"),
+        CheckConstraint("check_in_minutes > 0", name="check_in_minutes"),
+        CheckConstraint("o2_min < o2_max", name="o2_range"),
+        # "Tank 1" and "TANK 1" count as the same name
+        Index("uq_spaces_name_lower", func.lower(name), unique=True),
+    )
+
+
+class AuditEvent(Base):
+    """A permanent record of something that happened. Never edited or deleted."""
+
+    __tablename__ = "audit_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    action: Mapped[str] = mapped_column(String(50))
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    space_id: Mapped[int | None] = mapped_column(ForeignKey("spaces.id"), index=True)
+    # Copies of the names, so history still reads the same after a rename
+    actor_name: Mapped[str] = mapped_column(String(100))
+    space_name: Mapped[str | None] = mapped_column(String(100))
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
