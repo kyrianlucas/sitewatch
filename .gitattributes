@@ -1,0 +1,2 @@
+# Store Linux line endings so files work the same on Windows and in Docker
+* text=auto eol=lf
