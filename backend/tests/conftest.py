@@ -8,6 +8,9 @@ if not os.environ["POSTGRES_DB"].endswith("_test"):
     os.environ["POSTGRES_DB"] += "_test"
 # Test with the safe setting, whatever .env says
 os.environ["COOKIE_SECURE"] = "true"
+# Known values, so tests do not depend on .env
+os.environ["SENSOR_API_KEY"] = "test-sensor-key-0123456789"
+os.environ["FRONTEND_ORIGINS"] = "http://localhost:5173"
 
 import pytest
 from alembic import command
@@ -22,6 +25,7 @@ from app.models import Role, User
 from app.security import hash_password
 
 TEST_PASSWORD = "correct-horse-battery"
+SENSOR_KEY = os.environ["SENSOR_API_KEY"]
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -120,3 +124,11 @@ def supervisor(log_in):
 @pytest.fixture
 def attendant(log_in):
     return log_in("alex", Role.ATTENDANT)
+
+
+@pytest.fixture
+def sensor(make_client):
+    """A gas monitor: no login, but it sends the sensor key."""
+    monitor = make_client()
+    monitor.headers["X-Sensor-Key"] = SENSOR_KEY
+    return monitor

@@ -10,6 +10,8 @@ from tests.conftest import TEST_PASSWORD
 
 # The only routes that work without logging in. Anything new must be protected.
 PUBLIC_ROUTES = {"/api/health", "/api/auth/login", "/api/auth/logout"}
+# Gas monitors use a key instead of a login. test_readings.py checks these.
+SENSOR_ROUTES = "/api/sensors/"
 
 
 def login(client, username="sam", password=TEST_PASSWORD):
@@ -98,7 +100,7 @@ def all_protected_routes():
         (method.upper(), path)
         for path, methods in app.openapi()["paths"].items()
         for method in methods
-        if path not in PUBLIC_ROUTES
+        if path not in PUBLIC_ROUTES and not path.startswith(SENSOR_ROUTES)
     ]
 
 

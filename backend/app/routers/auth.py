@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 from app.auth import SESSION_COOKIE, CurrentUser, SessionToken
 from app.config import get_settings
 from app.database import Db
+from app.live import hub
 from app.models import LoginSession, User
 from app.schemas import LoginRequest, UserOut
 from app.security import hash_token, new_token, verify_password
@@ -49,8 +50,11 @@ def login(credentials: LoginRequest, response: Response, db: Db) -> User:
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(response: Response, db: Db, token: SessionToken = None) -> None:
     if token:
-        db.execute(delete(LoginSession).where(LoginSession.token_hash == hash_token(token)))
+        token_hash = hash_token(token)
+        db.execute(delete(LoginSession).where(LoginSession.token_hash == token_hash))
         db.commit()
+        # Close this browser's live feed too, not just its normal requests
+        hub.session_ended(token_hash)
     response.delete_cookie(
         SESSION_COOKIE,
         httponly=True,

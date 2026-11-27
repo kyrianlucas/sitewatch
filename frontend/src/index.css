@@ -310,3 +310,65 @@ dd {
   border: 1px solid var(--accent);
   border-radius: 6px;
 }
+
+.feed-live {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.feed-lost {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.gas-panel {
+  margin-bottom: 1rem;
+}
+
+.gas-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.gas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.gas-name {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.gas-value {
+  font-size: 1.4rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.gas-value small {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Old numbers are greyed out, so nobody trusts them */
+.no-signal .gas-value {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.gas-panel p {
+  margin: 0.4rem 0 0;
+}
+
+.signal-warning {
+  color: var(--accent);
+  font-weight: 600;
+}

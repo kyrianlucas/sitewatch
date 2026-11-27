@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import GasPanel from './GasPanel.jsx'
 import Occupants from './Occupants.jsx'
 
-export default function SpaceCard({ space, canManage, onChanged, onEdit }) {
+export default function SpaceCard({ space, reading, now, canManage, onChanged, onEdit }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -43,26 +44,9 @@ export default function SpaceCard({ space, canManage, onChanged, onEdit }) {
           <dt>Check in every</dt>
           <dd>{space.check_in_minutes} min</dd>
         </div>
-        <div>
-          <dt>H2S alarm</dt>
-          <dd>≥ {space.h2s_max} ppm</dd>
-        </div>
-        <div>
-          <dt>O2 alarm</dt>
-          <dd>
-            &lt; {space.o2_min}% or &gt; {space.o2_max}%
-          </dd>
-        </div>
-        <div>
-          <dt>LEL alarm</dt>
-          <dd>≥ {space.lel_max}%</dd>
-        </div>
-        <div>
-          <dt>CO alarm</dt>
-          <dd>≥ {space.co_max} ppm</dd>
-        </div>
       </dl>
-      <Occupants space={space} onChanged={onChanged} />
+      <GasPanel space={space} reading={reading} now={now} />
+      <Occupants space={space} now={now} onChanged={onChanged} />
       {error && (
         <p className="error" role="alert">
           {error}

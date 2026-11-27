@@ -2,83 +2,68 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api.js'
 import SpaceCard from '../components/SpaceCard.jsx'
 import SpaceForm from '../components/SpaceForm.jsx'
-
-const REFRESH_EVERY_MS = 5000
+import { useLiveFeed, useServerNow } from '../live.js'
 
 export default function SpacesPage({ user }) {
-  const [spaces, setSpaces] = useState(null)
+  // Spaces and gas readings arrive through the live feed, as soon as they change
+  const { spaces, readings, connection, lastMessageAt, clockOffsetMs, applySpace } =
+    useLiveFeed()
+  const now = useServerNow(clockOffsetMs)
+
+  // The allowed limits for the form never change, so one ordinary request is enough
   const [rules, setRules] = useState(null)
-  const [error, setError] = useState('')
+  const [rulesError, setRulesError] = useState('')
   // null (no form), 'new', or the id of the space being edited
   const [editing, setEditing] = useState(null)
   const canManage = user.role === 'supervisor'
 
-  const load = useCallback(async () => {
-    setError('')
+  const loadRules = useCallback(async () => {
+    setRulesError('')
     try {
-      const [loadedSpaces, loadedRules] = await Promise.all([
-        api('/spaces'),
-        api('/spaces/limits'),
-      ])
-      setSpaces(loadedSpaces)
-      setRules(loadedRules)
+      setRules(await api('/spaces/limits'))
     } catch (problem) {
-      setError(problem.message)
+      setRulesError(problem.message)
     }
   }, [])
 
   useEffect(() => {
-    load()
-  }, [load])
-
-  // Ask for fresh data every few seconds, so the count of people inside stays
-  // current. Phase 5 replaces this with live updates pushed by the server.
-  const [lastUpdated, setLastUpdated] = useState(() => new Date())
-  const [refreshFailed, setRefreshFailed] = useState(false)
-  useEffect(() => {
-    const timer = setInterval(async () => {
-      try {
-        setSpaces(await api('/spaces'))
-        setLastUpdated(new Date())
-        setRefreshFailed(false)
-      } catch {
-        // Keep showing the old list, but say clearly that it may be out of date
-        setRefreshFailed(true)
-      }
-    }, REFRESH_EVERY_MS)
-    return () => clearInterval(timer)
-  }, [])
-
-  // Add a new space to the list, or replace the old copy of an existing one
-  function keep(saved) {
-    setSpaces((current) =>
-      [...current.filter((space) => space.id !== saved.id), saved].sort((a, b) =>
-        a.name.localeCompare(b.name),
-      ),
-    )
-  }
+    loadRules()
+  }, [loadRules])
 
   function handleSaved(saved) {
-    keep(saved)
+    applySpace(saved)
     setEditing(null)
   }
 
-  if (error) {
+  if (rulesError) {
     return (
       <>
         <p className="error" role="alert">
-          {error}
+          {rulesError}
         </p>
-        <button onClick={load}>Try again</button>
+        <button onClick={loadRules}>Try again</button>
       </>
     )
   }
-  if (!spaces || !rules) return <p>Loading…</p>
+  if (!spaces || !rules) {
+    return connection === 'lost' ? (
+      <p className="warning" role="alert">
+        Cannot reach the server. Trying again…
+      </p>
+    ) : (
+      <p>Connecting…</p>
+    )
+  }
 
   return (
     <>
       <div className="page-heading">
-        <h1>Confined spaces</h1>
+        <div className="space-heading">
+          <h1>Confined spaces</h1>
+          <span className={`badge ${connection === 'live' ? 'feed-live' : 'feed-lost'}`}>
+            {connection === 'live' ? 'Live' : 'Reconnecting…'}
+          </span>
+        </div>
         {canManage && editing !== 'new' && (
           <button className="primary" onClick={() => setEditing('new')}>
             New space
@@ -86,10 +71,10 @@ export default function SpacesPage({ user }) {
         )}
       </div>
 
-      {refreshFailed && (
+      {connection === 'lost' && (
         <p className="warning" role="alert">
-          Cannot reach the server. This page may be out of date. Last updated at{' '}
-          {lastUpdated.toLocaleTimeString()}.
+          Live updates have stopped. Trying to reconnect. What you see is from{' '}
+          {lastMessageAt.toLocaleTimeString()} and may be out of date.
         </p>
       )}
 
@@ -119,8 +104,10 @@ export default function SpacesPage({ user }) {
             <SpaceCard
               key={space.id}
               space={space}
+              reading={readings[space.id]}
+              now={now}
               canManage={canManage}
-              onChanged={keep}
+              onChanged={applySpace}
               onEdit={() => setEditing(space.id)}
             />
           ),

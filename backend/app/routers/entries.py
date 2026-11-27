@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app import audit
 from app.auth import get_current_user
 from app.database import Db
+from app.live import hub
 from app.models import Entry, Space, User
 from app.schemas import RowId, SpaceOut
 
@@ -46,6 +47,7 @@ def confirm_ok(entry_id: RowId, db: Db, user: AnyUser) -> Space:
         details={"entry_id": entry.id, "worker_name": entry.worker_name},
     )
     db.commit()
+    hub.space_changed(entry.space_id)
     return entry.space
 
 
@@ -69,4 +71,5 @@ def record_exit(entry_id: RowId, db: Db, user: AnyUser) -> Space:
         },
     )
     db.commit()
+    hub.space_changed(entry.space_id)
     return entry.space

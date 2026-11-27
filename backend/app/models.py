@@ -6,6 +6,7 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     Enum,
@@ -156,3 +157,24 @@ class Entry(Base):
     @property
     def check_due_at(self) -> datetime:
         return self.last_check_in_at + timedelta(minutes=self.space.check_in_minutes)
+
+
+class GasReading(Base):
+    """One set of gas levels from the monitor in a space, every 2 seconds."""
+
+    __tablename__ = "gas_readings"
+
+    # BigInteger, because this table grows fast (43,200 rows a day for each space)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    space_id: Mapped[int] = mapped_column(ForeignKey("spaces.id"))
+    # Set by the server when the reading arrives. Sensor clocks can be wrong.
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    h2s: Mapped[Decimal] = mapped_column(Numeric(5, 1))  # hydrogen sulphide, ppm
+    o2: Mapped[Decimal] = mapped_column(Numeric(5, 1))  # oxygen, % of the air
+    lel: Mapped[Decimal] = mapped_column(Numeric(5, 1))  # flammable gas, % of the explosive limit
+    co: Mapped[Decimal] = mapped_column(Numeric(5, 1))  # carbon monoxide, ppm
+
+    __table_args__ = (
+        # Makes "the latest reading for each space" fast
+        Index("ix_gas_readings_space_id_recorded_at", space_id, recorded_at),
+    )

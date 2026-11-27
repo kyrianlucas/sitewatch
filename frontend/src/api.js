@@ -14,6 +14,10 @@ let onLoggedOut = () => {}
 export function setLoggedOutHandler(handler) {
   onLoggedOut = handler
 }
+// For the live feed, which finds out about logouts by itself
+export function reportLoggedOut() {
+  onLoggedOut()
+}
 
 function errorMessage(body) {
   if (typeof body?.detail === 'string') return body.detail

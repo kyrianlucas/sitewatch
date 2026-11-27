@@ -5,8 +5,15 @@ function clock(isoTime) {
   return new Date(isoTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
+// 125000 milliseconds -> "2:05"
+function minutesAndSeconds(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000)
+  const seconds = String(totalSeconds % 60).padStart(2, '0')
+  return `${Math.floor(totalSeconds / 60)}:${seconds}`
+}
+
 // Who is inside one space, and the buttons to record entries, exits and checks
-export default function Occupants({ space, onChanged }) {
+export default function Occupants({ space, now, onChanged }) {
   const [workerName, setWorkerName] = useState('')
   const [error, setError] = useState('')
   // What is being saved right now: 'entry', or the id of an entry being changed
@@ -46,32 +53,41 @@ export default function Occupants({ space, onChanged }) {
 
       {people.length > 0 && (
         <ul>
-          {people.map((entry) => (
-            <li key={entry.id} className={entry.overdue ? 'overdue' : undefined}>
-              <div>
-                <strong>{entry.worker_name}</strong>
-                {entry.overdue && <span className="badge badge-danger">Check overdue</span>}
-                <div className="muted small">
-                  In since {clock(entry.entered_at)} · next check due{' '}
-                  {clock(entry.check_due_at)}
+          {people.map((entry) => {
+            // Worked out here, every second, so the countdown moves without the server
+            const timeLeft = Date.parse(entry.check_due_at) - now
+            const overdue = timeLeft <= 0
+            return (
+              <li key={entry.id} className={overdue ? 'overdue' : undefined}>
+                <div>
+                  <strong>{entry.worker_name}</strong>
+                  {overdue && <span className="badge badge-danger">Check overdue</span>}
+                  <div className="muted small">
+                    In since {clock(entry.entered_at)} · check due {clock(entry.check_due_at)}{' '}
+                    <span className={overdue ? 'error' : undefined}>
+                      {overdue
+                        ? `(late by ${minutesAndSeconds(-timeLeft)})`
+                        : `(in ${minutesAndSeconds(timeLeft)})`}
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <div className="actions">
-                <button
-                  onClick={() => send(entry.id, { url: `/entries/${entry.id}/check-in` })}
-                  disabled={busy !== null}
-                >
-                  Confirm OK
-                </button>
-                <button
-                  onClick={() => send(entry.id, { url: `/entries/${entry.id}/exit` })}
-                  disabled={busy !== null}
-                >
-                  Record exit
-                </button>
-              </div>
-            </li>
-          ))}
+                <div className="actions">
+                  <button
+                    onClick={() => send(entry.id, { url: `/entries/${entry.id}/check-in` })}
+                    disabled={busy !== null}
+                  >
+                    Confirm OK
+                  </button>
+                  <button
+                    onClick={() => send(entry.id, { url: `/entries/${entry.id}/exit` })}
+                    disabled={busy !== null}
+                  >
+                    Record exit
+                  </button>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
 

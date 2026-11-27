@@ -23,6 +23,18 @@ class Settings(BaseSettings):
     seed_supervisor_password: str = ""
     seed_attendant_password: str = ""
 
+    # The gas monitors (or the simulator) must send this key with every reading.
+    # Shorter than 20 characters counts as "not set up", and all readings are refused.
+    sensor_api_key: str = ""
+
+    # Web pages allowed to open the live feed, separated by commas. This stops
+    # another website from opening it with a logged-in user's cookie.
+    frontend_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    @property
+    def allowed_origins(self) -> set[str]:
+        return {origin.strip() for origin in self.frontend_origins.split(",") if origin.strip()}
+
     @property
     def database_url(self) -> URL:
         # URL.create escapes special characters in the password for us

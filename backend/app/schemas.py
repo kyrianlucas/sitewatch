@@ -145,3 +145,38 @@ class SpaceOut(BaseModel):
     co_max: GasLevel
     created_at: datetime
     active_entries: list[EntryOut]
+
+
+def _sensor_value(highest: int):
+    # 0 up to the top of a typical four-gas monitor's range, one decimal place
+    return Field(ge=0, le=highest, decimal_places=1, allow_inf_nan=False)
+
+
+class ReadingIn(BaseModel):
+    """What a gas monitor sends. The server adds the time itself."""
+
+    space_id: int = Field(ge=1, le=2_147_483_647)
+    h2s: Annotated[Decimal, _sensor_value(500)]  # ppm
+    o2: Annotated[Decimal, _sensor_value(30)]  # % of the air
+    lel: Annotated[Decimal, _sensor_value(100)]  # % of the lower explosive limit
+    co: Annotated[Decimal, _sensor_value(2000)]  # ppm
+
+
+class ReadingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    space_id: int
+    recorded_at: datetime
+    h2s: GasLevel
+    o2: GasLevel
+    lel: GasLevel
+    co: GasLevel
+
+
+class SensorSpace(BaseModel):
+    """The little a gas monitor needs to know about a space."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str

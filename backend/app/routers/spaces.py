@@ -16,6 +16,7 @@ from app import audit
 from app.auth import get_current_user, require_supervisor
 from app.database import Db
 from app.limits import LIMIT_RULES, LimitRule
+from app.live import hub
 from app.models import Entry, Space, User
 from app.schemas import EntryIn, RowId, SpaceIn, SpaceOut
 
@@ -75,6 +76,7 @@ def create_space(new_space: SpaceIn, db: Db, user: Supervisor) -> Space:
         details=new_space.model_dump(mode="json"),
     )
     db.commit()
+    hub.space_changed(space.id)
     return space
 
 
@@ -101,6 +103,7 @@ def update_space(space_id: RowId, changes: SpaceIn, db: Db, user: Supervisor) ->
             raise _name_taken() from None
         audit.record(db, "space_updated", actor=user, space=space, details=changed)
         db.commit()
+        hub.space_changed(space.id)
     return space
 
 
@@ -119,6 +122,7 @@ def _set_open(db: Session, space_id: int, user: User, *, is_open: bool) -> Space
         action = "permit_opened" if is_open else "permit_closed"
         audit.record(db, action, actor=user, space=space)
         db.commit()
+        hub.space_changed(space.id)
     return space
 
 
@@ -176,6 +180,7 @@ def enter_space(space_id: RowId, new_entry: EntryIn, db: Db, user: AnyUser) -> S
         details={"entry_id": entry.id, "worker_name": name},
     )
     db.commit()
+    hub.space_changed(space.id)
     return space
 
 

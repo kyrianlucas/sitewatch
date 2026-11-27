@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import Db
-from app.routers import auth, entries, spaces, users
+from app.routers import auth, entries, live, sensors, spaces, users
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +22,8 @@ app.include_router(auth.router)
 app.include_router(spaces.router)
 app.include_router(entries.router)
 app.include_router(users.router)
+app.include_router(sensors.router)
+app.include_router(live.router)
 
 
 @app.get("/api/health")
