@@ -1,10 +1,18 @@
 """The shape of the data that goes in and out of the API."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer
+from fastapi import Path
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    computed_field,
+)
 
 from app.limits import LIMIT_RULES, exact
 from app.models import Role
@@ -16,6 +24,16 @@ def _normalise_username(value: object) -> object:
 
 def _strip(value: object) -> object:
     return value.strip() if isinstance(value, str) else value
+
+
+def _tidy_spaces(value: object) -> object:
+    """Turn "  Jordan   Lee " into "Jordan Lee"."""
+    return " ".join(value.split()) if isinstance(value, str) else value
+
+
+# An id in a web address, like the 7 in /api/spaces/7. The upper limit is the
+# largest number the database column can hold.
+RowId = Annotated[int, Path(ge=1, le=2_147_483_647)]
 
 
 Username = Annotated[
@@ -87,6 +105,30 @@ class SpaceIn(BaseModel):
     co_max: Annotated[GasLevel, _gas_limit("co_max")]
 
 
+class EntryIn(BaseModel):
+    worker_name: Annotated[
+        str,
+        BeforeValidator(_tidy_spaces),
+        Field(min_length=1, max_length=100, pattern=r"^[^\x00-\x1f\x7f]+$"),
+    ]
+
+
+class EntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    worker_name: str
+    entered_at: datetime
+    last_check_in_at: datetime
+    check_due_at: datetime
+
+    @computed_field
+    @property
+    def overdue(self) -> bool:
+        """True once the attendant has gone too long without confirming they are OK."""
+        return datetime.now(UTC) >= self.check_due_at
+
+
 class SpaceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -102,3 +144,4 @@ class SpaceOut(BaseModel):
     lel_max: GasLevel
     co_max: GasLevel
     created_at: datetime
+    active_entries: list[EntryOut]

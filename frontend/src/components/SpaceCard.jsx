@@ -1,9 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import Occupants from './Occupants.jsx'
 
 export default function SpaceCard({ space, canManage, onChanged, onEdit }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  // A message like "2 people are still inside" is out of date once the count changes
+  const peopleInside = space.active_entries.length
+  useEffect(() => {
+    setError('')
+  }, [peopleInside])
 
   async function togglePermit() {
     setBusy(true)
@@ -55,6 +62,7 @@ export default function SpaceCard({ space, canManage, onChanged, onEdit }) {
           <dd>≥ {space.co_max} ppm</dd>
         </div>
       </dl>
+      <Occupants space={space} onChanged={onChanged} />
       {error && (
         <p className="error" role="alert">
           {error}

@@ -4,10 +4,11 @@ Everyone logged in can look. Only supervisors can change anything.
 """
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,16 +16,15 @@ from app import audit
 from app.auth import get_current_user, require_supervisor
 from app.database import Db
 from app.limits import LIMIT_RULES, LimitRule
-from app.models import Space, User
-from app.schemas import SpaceIn, SpaceOut
+from app.models import Entry, Space, User
+from app.schemas import EntryIn, RowId, SpaceIn, SpaceOut
 
 router = APIRouter(
     prefix="/api/spaces", tags=["spaces"], dependencies=[Depends(get_current_user)]
 )
 
 Supervisor = Annotated[User, Depends(require_supervisor)]
-# The largest whole number the id column can hold
-SpaceId = Annotated[int, Path(ge=1, le=2_147_483_647)]
+AnyUser = Annotated[User, Depends(get_current_user)]
 
 
 def _get_space(db: Session, space_id: int, *, lock: bool = False) -> Space:
@@ -55,7 +55,7 @@ def list_spaces(db: Db) -> Sequence[Space]:
 
 
 @router.get("/{space_id}", response_model=SpaceOut)
-def get_space(space_id: SpaceId, db: Db) -> Space:
+def get_space(space_id: RowId, db: Db) -> Space:
     return _get_space(db, space_id)
 
 
@@ -79,7 +79,7 @@ def create_space(new_space: SpaceIn, db: Db, user: Supervisor) -> Space:
 
 
 @router.put("/{space_id}", response_model=SpaceOut)
-def update_space(space_id: SpaceId, changes: SpaceIn, db: Db, user: Supervisor) -> Space:
+def update_space(space_id: RowId, changes: SpaceIn, db: Db, user: Supervisor) -> Space:
     space = _get_space(db, space_id, lock=True)
 
     new_values = changes.model_dump()
@@ -106,6 +106,13 @@ def update_space(space_id: SpaceId, changes: SpaceIn, db: Db, user: Supervisor) 
 
 def _set_open(db: Session, space_id: int, user: User, *, is_open: bool) -> Space:
     space = _get_space(db, space_id, lock=True)
+    if not is_open and space.active_entries:
+        count = len(space.active_entries)
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"{count} {'person is' if count == 1 else 'people are'} still inside "
+            f"{space.name}. Record their exit first.",
+        )
     # Pressing the button twice must not log the event twice
     if space.is_open != is_open:
         space.is_open = is_open
@@ -116,10 +123,61 @@ def _set_open(db: Session, space_id: int, user: User, *, is_open: bool) -> Space
 
 
 @router.post("/{space_id}/open", response_model=SpaceOut)
-def open_permit(space_id: SpaceId, db: Db, user: Supervisor) -> Space:
+def open_permit(space_id: RowId, db: Db, user: Supervisor) -> Space:
     return _set_open(db, space_id, user, is_open=True)
 
 
 @router.post("/{space_id}/close", response_model=SpaceOut)
-def close_permit(space_id: SpaceId, db: Db, user: Supervisor) -> Space:
+def close_permit(space_id: RowId, db: Db, user: Supervisor) -> Space:
     return _set_open(db, space_id, user, is_open=False)
+
+
+@router.post("/{space_id}/entries", response_model=SpaceOut, status_code=status.HTTP_201_CREATED)
+def enter_space(space_id: RowId, new_entry: EntryIn, db: Db, user: AnyUser) -> Space:
+    """Record a worker going in. Sends back the space with the updated list of people inside."""
+    # The lock makes a second attendant wait, so two people cannot both take the last place
+    space = _get_space(db, space_id, lock=True)
+    name = new_entry.worker_name
+
+    if not space.is_open:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"The permit for {space.name} is closed")
+    if len(space.active_entries) >= space.max_entrants:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"{space.name} is full ({space.max_entrants} people maximum)",
+        )
+    already_inside = db.scalar(
+        select(Entry).where(
+            func.lower(Entry.worker_name) == name.lower(), Entry.exited_at.is_(None)
+        )
+    )
+    if already_inside:
+        raise _already_inside(already_inside.worker_name, already_inside.space.name)
+
+    now = datetime.now(UTC)
+    entry = Entry(
+        space=space,
+        worker_name=name,
+        entered_at=now,
+        last_check_in_at=now,
+        entered_by_id=user.id,
+    )
+    db.add(entry)
+    try:
+        db.flush()
+    except IntegrityError:
+        # Someone entered the same name in another space at this very moment
+        raise _already_inside(name, "another space") from None
+    audit.record(
+        db,
+        "worker_entered",
+        actor=user,
+        space=space,
+        details={"entry_id": entry.id, "worker_name": name},
+    )
+    db.commit()
+    return space
+
+
+def _already_inside(name: str, place: str) -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, f"{name} is already inside {place}")

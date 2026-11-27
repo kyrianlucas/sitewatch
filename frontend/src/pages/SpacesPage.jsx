@@ -3,6 +3,8 @@ import { api } from '../api.js'
 import SpaceCard from '../components/SpaceCard.jsx'
 import SpaceForm from '../components/SpaceForm.jsx'
 
+const REFRESH_EVERY_MS = 5000
+
 export default function SpacesPage({ user }) {
   const [spaces, setSpaces] = useState(null)
   const [rules, setRules] = useState(null)
@@ -28,6 +30,24 @@ export default function SpacesPage({ user }) {
   useEffect(() => {
     load()
   }, [load])
+
+  // Ask for fresh data every few seconds, so the count of people inside stays
+  // current. Phase 5 replaces this with live updates pushed by the server.
+  const [lastUpdated, setLastUpdated] = useState(() => new Date())
+  const [refreshFailed, setRefreshFailed] = useState(false)
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      try {
+        setSpaces(await api('/spaces'))
+        setLastUpdated(new Date())
+        setRefreshFailed(false)
+      } catch {
+        // Keep showing the old list, but say clearly that it may be out of date
+        setRefreshFailed(true)
+      }
+    }, REFRESH_EVERY_MS)
+    return () => clearInterval(timer)
+  }, [])
 
   // Add a new space to the list, or replace the old copy of an existing one
   function keep(saved) {
@@ -65,6 +85,13 @@ export default function SpacesPage({ user }) {
           </button>
         )}
       </div>
+
+      {refreshFailed && (
+        <p className="warning" role="alert">
+          Cannot reach the server. This page may be out of date. Last updated at{' '}
+          {lastUpdated.toLocaleTimeString()}.
+        </p>
+      )}
 
       {editing === 'new' && (
         <SpaceForm rules={rules} onSaved={handleSaved} onCancel={() => setEditing(null)} />

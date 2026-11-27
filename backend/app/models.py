@@ -1,6 +1,6 @@
 """The database tables, written as Python classes."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
@@ -88,6 +88,14 @@ class Space(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    # Only the people inside right now (no exit time yet), oldest entry first
+    active_entries: Mapped[list["Entry"]] = relationship(
+        primaryjoin="and_(Entry.space_id == Space.id, Entry.exited_at.is_(None))",
+        order_by="Entry.entered_at",
+        viewonly=True,
+        lazy="selectin",  # load them for all spaces in one extra query
+    )
+
     __table_args__ = (
         CheckConstraint("max_entrants > 0", name="max_entrants"),
         CheckConstraint("check_in_minutes > 0", name="check_in_minutes"),
@@ -113,3 +121,38 @@ class AuditEvent(Base):
     actor_name: Mapped[str] = mapped_column(String(100))
     space_name: Mapped[str | None] = mapped_column(String(100))
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+
+
+class Entry(Base):
+    """One visit by one worker into a space. exited_at stays empty while they are inside."""
+
+    __tablename__ = "entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    space_id: Mapped[int] = mapped_column(ForeignKey("spaces.id"))
+    worker_name: Mapped[str] = mapped_column(String(100))
+    entered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # When the attendant last confirmed this worker is OK
+    last_check_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    exited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    entered_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    exited_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+    space: Mapped[Space] = relationship()
+
+    __table_args__ = (
+        # The database itself refuses to have one person inside two places at once,
+        # even if two attendants press the button at the same moment
+        Index(
+            "uq_entries_active_worker",
+            func.lower(worker_name),
+            unique=True,
+            postgresql_where=exited_at.is_(None),
+        ),
+        Index("ix_entries_space_id", space_id),
+        CheckConstraint("exited_at IS NULL OR exited_at >= entered_at", name="exit_after_entry"),
+    )
+
+    @property
+    def check_due_at(self) -> datetime:
+        return self.last_check_in_at + timedelta(minutes=self.space.check_in_minutes)
