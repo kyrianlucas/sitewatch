@@ -1,27 +1,42 @@
 """Entry point of the SiteWatch backend."""
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import Db
-from app.routers import auth, entries, live, sensors, spaces, users
+from app.routers import alarms, auth, entries, live, sensors, spaces, users
+from app.watcher import AlarmWatcher
 
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Runs once when the server starts (before yield) and once when it stops (after)."""
+    watcher = AlarmWatcher()
+    watcher.start()
+    yield
+    watcher.stop()
+
 
 app = FastAPI(
     title="SiteWatch",
     description="Real-time confined space entry monitoring",
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
+    lifespan=lifespan,
 )
 
 app.include_router(auth.router)
 app.include_router(spaces.router)
 app.include_router(entries.router)
 app.include_router(users.router)
+app.include_router(alarms.router)
 app.include_router(sensors.router)
 app.include_router(live.router)
 

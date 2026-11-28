@@ -15,7 +15,7 @@ from pydantic import (
 )
 
 from app.limits import LIMIT_RULES, exact
-from app.models import Role
+from app.models import AlarmKind, Role
 
 
 def _normalise_username(value: object) -> object:
@@ -129,6 +129,22 @@ class EntryOut(BaseModel):
         return datetime.now(UTC) >= self.check_due_at
 
 
+class AlarmOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    kind: AlarmKind
+    message: str
+    worker_name: str | None
+    started_at: datetime
+    cleared_at: datetime | None  # None while the danger is still there
+    acknowledged_at: datetime | None  # None while the alarm should still sound
+    acknowledged_by_name: str | None
+    start_level: GasLevel | None
+    worst_level: GasLevel | None
+    alarm_level: GasLevel | None
+
+
 class SpaceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -145,6 +161,8 @@ class SpaceOut(BaseModel):
     co_max: GasLevel
     created_at: datetime
     active_entries: list[EntryOut]
+    # Alarms still happening, or over but not yet acknowledged
+    open_alarms: list[AlarmOut]
 
 
 def _sensor_value(highest: int):

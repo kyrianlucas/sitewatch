@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import audit
+from app import alarms, audit
 from app.auth import get_current_user, require_supervisor
 from app.database import Db
 from app.limits import LIMIT_RULES, LimitRule
@@ -121,6 +121,8 @@ def _set_open(db: Session, space_id: int, user: User, *, is_open: bool) -> Space
         space.is_open = is_open
         action = "permit_opened" if is_open else "permit_closed"
         audit.record(db, action, actor=user, space=space)
+        if not is_open:
+            alarms.on_permit_closed(db, space, user, datetime.now(UTC))
         db.commit()
         hub.space_changed(space.id)
     return space
@@ -145,6 +147,11 @@ def enter_space(space_id: RowId, new_entry: EntryIn, db: Db, user: AnyUser) -> S
 
     if not space.is_open:
         raise HTTPException(status.HTTP_409_CONFLICT, f"The permit for {space.name} is closed")
+    if alarms.blocks_entry(space):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Entry to {space.name} is blocked until its alarms are dealt with",
+        )
     if len(space.active_entries) >= space.max_entrants:
         raise HTTPException(
             status.HTTP_409_CONFLICT,

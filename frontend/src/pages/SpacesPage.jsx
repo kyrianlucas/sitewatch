@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api.js'
+import AlarmPanel from '../components/AlarmPanel.jsx'
 import SpaceCard from '../components/SpaceCard.jsx'
 import SpaceForm from '../components/SpaceForm.jsx'
 import { useLiveFeed, useServerNow } from '../live.js'
@@ -77,6 +78,8 @@ export default function SpacesPage({ user }) {
           {lastMessageAt.toLocaleTimeString()} and may be out of date.
         </p>
       )}
+
+      <AlarmPanel spaces={spaces} onChanged={applySpace} />
 
       {editing === 'new' && (
         <SpaceForm rules={rules} onSaved={handleSaved} onCancel={() => setEditing(null)} />

@@ -97,6 +97,17 @@ class Space(Base):
         lazy="selectin",  # load them for all spaces in one extra query
     )
 
+    # Alarms that still need attention: still happening, or not yet acknowledged
+    open_alarms: Mapped[list["Alarm"]] = relationship(
+        primaryjoin=(
+            "and_(Alarm.space_id == Space.id,"
+            " or_(Alarm.cleared_at.is_(None), Alarm.acknowledged_at.is_(None)))"
+        ),
+        order_by="Alarm.started_at",
+        viewonly=True,
+        lazy="selectin",
+    )
+
     __table_args__ = (
         CheckConstraint("max_entrants > 0", name="max_entrants"),
         CheckConstraint("check_in_minutes > 0", name="check_in_minutes"),
@@ -178,3 +189,102 @@ class GasReading(Base):
         # Makes "the latest reading for each space" fast
         Index("ix_gas_readings_space_id_recorded_at", space_id, recorded_at),
     )
+
+
+class AlarmKind(StrEnum):
+    H2S_HIGH = "h2s_high"
+    O2_LOW = "o2_low"
+    O2_HIGH = "o2_high"
+    LEL_HIGH = "lel_high"
+    CO_HIGH = "co_high"
+    SENSOR_LOST = "sensor_lost"
+    CHECK_OVERDUE = "check_overdue"
+
+
+GAS_ALARMS = {
+    AlarmKind.H2S_HIGH,
+    AlarmKind.O2_LOW,
+    AlarmKind.O2_HIGH,
+    AlarmKind.LEL_HIGH,
+    AlarmKind.CO_HIGH,
+}
+
+
+class Alarm(Base):
+    """One alarm, from the moment it starts until it is over and acknowledged.
+
+    - cleared_at: when the danger ended (gas back to normal, worker checked in, ...)
+    - acknowledged_at: when a person said "I have seen this". Stops the sound.
+    The alarm stays on screen until both are set.
+    """
+
+    __tablename__ = "alarms"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    space_id: Mapped[int] = mapped_column(ForeignKey("spaces.id"))
+    kind: Mapped[AlarmKind] = mapped_column(
+        Enum(
+            AlarmKind,
+            name="alarm_kind",
+            native_enum=False,
+            create_constraint=True,
+            length=20,
+            values_callable=lambda kinds: [kind.value for kind in kinds],
+        )
+    )
+    # Only for check-in alarms: which worker is overdue
+    entry_id: Mapped[int | None] = mapped_column(ForeignKey("entries.id"))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    acknowledged_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+    # Only for gas alarms: the level that set it off, the worst level, and the limit
+    start_level: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))
+    worst_level: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))
+    alarm_level: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))
+
+    entry: Mapped["Entry | None"] = relationship(lazy="selectin")
+    acknowledged_by: Mapped[User | None] = relationship(lazy="selectin")
+
+    __table_args__ = (
+        # Never two running alarms for the same thing. coalesce turns "no worker"
+        # into 0, because the database treats every empty value as different.
+        Index(
+            "uq_alarms_running",
+            space_id,
+            kind,
+            func.coalesce(entry_id, 0),
+            unique=True,
+            postgresql_where=cleared_at.is_(None),
+        ),
+        Index("ix_alarms_space_id", space_id),
+        CheckConstraint("cleared_at IS NULL OR cleared_at >= started_at", name="clear_after_start"),
+    )
+
+    @property
+    def worker_name(self) -> str | None:
+        return self.entry.worker_name if self.entry else None
+
+    @property
+    def acknowledged_by_name(self) -> str | None:
+        return self.acknowledged_by.full_name if self.acknowledged_by else None
+
+    @property
+    def message(self) -> str:
+        """A sentence a person can read, such as "H2S high: 15.2 ppm (alarm at 10.0 ppm)"."""
+        match self.kind:
+            case AlarmKind.SENSOR_LOST:
+                return "Gas monitor not responding"
+            case AlarmKind.CHECK_OVERDUE:
+                return f"{self.worker_name}: check-in overdue"
+            case AlarmKind.O2_LOW:
+                return f"O2 low: {self.start_level}% (alarm below {self.alarm_level}%)"
+            case AlarmKind.O2_HIGH:
+                return f"O2 high: {self.start_level}% (alarm above {self.alarm_level}%)"
+        gas, unit = {
+            AlarmKind.H2S_HIGH: ("H2S", " ppm"),
+            AlarmKind.LEL_HIGH: ("LEL", "%"),
+            AlarmKind.CO_HIGH: ("CO", " ppm"),
+        }[self.kind]
+        return f"{gas} high: {self.start_level}{unit} (alarm at {self.alarm_level}{unit})"

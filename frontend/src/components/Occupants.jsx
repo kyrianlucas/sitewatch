@@ -21,6 +21,7 @@ export default function Occupants({ space, now, onChanged }) {
 
   const people = space.active_entries
   const full = people.length >= space.max_entrants
+  const alarmBlocks = space.open_alarms.length > 0
 
   async function send(busyKey, path) {
     setBusy(busyKey)
@@ -92,8 +93,13 @@ export default function Occupants({ space, now, onChanged }) {
       )}
 
       {!space.is_open && <p className="muted">Permit closed: no entry allowed.</p>}
-      {space.is_open && full && <p className="muted">Full: no more entries until someone exits.</p>}
-      {space.is_open && !full && (
+      {space.is_open && alarmBlocks && (
+        <p className="error">Entry blocked until the alarms are dealt with.</p>
+      )}
+      {space.is_open && !alarmBlocks && full && (
+        <p className="muted">Full: no more entries until someone exits.</p>
+      )}
+      {space.is_open && !alarmBlocks && !full && (
         <form className="entry-form" onSubmit={recordEntry}>
           <label>
             Worker name

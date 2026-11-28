@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 
+from app import alarms
 from app.auth import require_sensor_key
 from app.database import Db
 from app.live import hub
@@ -29,10 +30,16 @@ def list_monitored_spaces(db: Db) -> Sequence[Space]:
 
 @router.post("/readings", response_model=ReadingOut, status_code=status.HTTP_201_CREATED)
 def add_reading(new_reading: ReadingIn, db: Db) -> GasReading:
-    if db.get(Space, new_reading.space_id) is None:
+    # Locked, so the background watcher cannot change this space's alarms at the same time
+    space = db.scalar(select(Space).where(Space.id == new_reading.space_id).with_for_update())
+    if space is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Space not found")
-    reading = GasReading(**new_reading.model_dump(), recorded_at=datetime.now(UTC))
+    now = datetime.now(UTC)
+    reading = GasReading(**new_reading.model_dump(), recorded_at=now)
     db.add(reading)
+    alarms_changed = alarms.on_reading(db, space, reading, now)
     db.commit()
     hub.reading_added(reading)
+    if alarms_changed:
+        hub.space_changed(space.id)
     return reading

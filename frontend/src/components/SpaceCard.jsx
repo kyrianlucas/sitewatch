@@ -26,13 +26,18 @@ export default function SpaceCard({ space, reading, now, canManage, onChanged, o
     }
   }
 
+  const alarmRunning = space.open_alarms.some((alarm) => alarm.cleared_at === null)
+
   return (
-    <article className="card space">
+    <article className={`card space ${alarmRunning ? 'space-alarm' : ''}`}>
       <div className="space-heading">
         <h2>{space.name}</h2>
-        <span className={`badge ${space.is_open ? 'permit-open' : 'permit-closed'}`}>
-          Permit {space.is_open ? 'open' : 'closed'}
-        </span>
+        <div className="badges">
+          {alarmRunning && <span className="badge badge-danger">ALARM</span>}
+          <span className={`badge ${space.is_open ? 'permit-open' : 'permit-closed'}`}>
+            Permit {space.is_open ? 'open' : 'closed'}
+          </span>
+        </div>
       </div>
       <p className="muted">{space.location}</p>
       <dl>

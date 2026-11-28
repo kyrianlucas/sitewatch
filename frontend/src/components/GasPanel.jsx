@@ -3,16 +3,37 @@
 // A monitor sends every 2 seconds, so 10 seconds of silence means something is wrong
 const NO_SIGNAL_AFTER_SECONDS = 10
 
+// The same rules as the backend (app/alarms.py), so a tile turns red as soon as the
+// level is dangerous, even on a closed permit where no alarm sounds
 const GASES = [
-  { key: 'h2s', name: 'H2S', unit: 'ppm', alarm: (space) => `alarm ≥ ${space.h2s_max}` },
+  {
+    key: 'h2s',
+    name: 'H2S',
+    unit: 'ppm',
+    alarm: (space) => `alarm ≥ ${space.h2s_max}`,
+    dangerous: (level, space) => level >= space.h2s_max,
+  },
   {
     key: 'o2',
     name: 'O2',
     unit: '%',
     alarm: (space) => `alarm < ${space.o2_min} or > ${space.o2_max}`,
+    dangerous: (level, space) => level < space.o2_min || level > space.o2_max,
   },
-  { key: 'lel', name: 'LEL', unit: '%', alarm: (space) => `alarm ≥ ${space.lel_max}` },
-  { key: 'co', name: 'CO', unit: 'ppm', alarm: (space) => `alarm ≥ ${space.co_max}` },
+  {
+    key: 'lel',
+    name: 'LEL',
+    unit: '%',
+    alarm: (space) => `alarm ≥ ${space.lel_max}`,
+    dangerous: (level, space) => level >= space.lel_max,
+  },
+  {
+    key: 'co',
+    name: 'CO',
+    unit: 'ppm',
+    alarm: (space) => `alarm ≥ ${space.co_max}`,
+    dangerous: (level, space) => level >= space.co_max,
+  },
 ]
 
 export default function GasPanel({ space, reading, now }) {
@@ -29,7 +50,10 @@ export default function GasPanel({ space, reading, now }) {
     <section className="gas-panel" aria-label={`Gas levels in ${space.name}`}>
       <div className={`gas-grid ${noSignal ? 'no-signal' : ''}`}>
         {GASES.map((gas) => (
-          <div key={gas.key} className="gas">
+          <div
+            key={gas.key}
+            className={`gas ${reading && gas.dangerous(reading[gas.key], space) ? 'gas-danger' : ''}`}
+          >
             <span className="gas-name">{gas.name}</span>
             <span className="gas-value">
               {reading ? reading[gas.key].toFixed(1) : '--'} <small>{gas.unit}</small>
