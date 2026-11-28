@@ -4,7 +4,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import func, select, update
 
-from app.models import Alarm, AlarmKind, AuditEvent, Entry, GasReading
+from app.models import Alarm, AlarmKind, AuditEvent, Entry, GasReading, Space
 from app.watcher import AlarmWatcher, check_all_spaces
 from tests.test_live import connect
 from tests.test_readings import send
@@ -250,13 +250,22 @@ def test_sensor_lost_after_ten_silent_seconds(sensor, attendant, space, db):
     assert alarm["message"] == "Gas monitor not responding"
 
 
-def test_open_permit_with_no_readings_at_all_is_a_lost_sensor(attendant, space):
-    check_all_spaces()
+def pretend_space_is_older(db, seconds):
+    db.execute(update(Space).values(created_at=Space.created_at - timedelta(seconds=seconds)))
+    db.commit()
 
+
+def test_a_brand_new_space_gets_time_for_its_first_reading(attendant, space, db):
+    check_all_spaces()
+    assert open_alarms(attendant, space) == []
+
+    pretend_space_is_older(db, 10)
+    check_all_spaces()
     assert kinds(attendant, space) == ["sensor_lost"]
 
 
 def test_lost_sensor_ends_when_readings_return(sensor, attendant, space, db):
+    pretend_space_is_older(db, 10)
     check_all_spaces()
 
     send(sensor, space["id"])
@@ -267,6 +276,7 @@ def test_lost_sensor_ends_when_readings_return(sensor, attendant, space, db):
 
 
 def test_watching_again_does_not_repeat_the_alarm(attendant, space, db):
+    pretend_space_is_older(db, 10)
     check_all_spaces()
     check_all_spaces()
 
@@ -346,6 +356,7 @@ def test_alarm_changes_are_pushed_live(sensor, attendant, space):
 
 
 def test_the_background_watcher_really_runs(attendant, space, db):
+    pretend_space_is_older(db, 10)
     watcher = AlarmWatcher()
     watcher.start()
     try:

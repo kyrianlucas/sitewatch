@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Path
 from pydantic import (
@@ -189,6 +189,24 @@ class ReadingOut(BaseModel):
     o2: GasLevel
     lel: GasLevel
     co: GasLevel
+
+
+class AuditEventOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
+    action: str
+    actor_name: str
+    space_id: int | None
+    space_name: str | None
+    details: dict[str, Any]
+
+
+class AuditPage(BaseModel):
+    events: list[AuditEventOut]
+    # Pass this as before_id to get the next (older) page. None means no more.
+    next_before_id: int | None
 
 
 class SensorSpace(BaseModel):

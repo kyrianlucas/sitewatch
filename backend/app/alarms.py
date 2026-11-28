@@ -139,7 +139,9 @@ def check_timers(db: Session, space: Space, now: datetime) -> bool:
     last_reading_at = db.scalar(
         select(func.max(GasReading.recorded_at)).where(GasReading.space_id == space.id)
     )
-    silent = last_reading_at is None or now - last_reading_at >= SENSOR_LOST_AFTER
+    # A brand-new space has had no time to send a reading, so count from its creation
+    silent_since = last_reading_at or space.created_at
+    silent = now - silent_since >= SENSOR_LOST_AFTER
     lost = next((a for a in running if a.kind == AlarmKind.SENSOR_LOST), None)
     if silent and lost is None:
         _start(db, space, AlarmKind.SENSOR_LOST, now)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, setLoggedOutHandler } from './api.js'
 import SystemStatus from './components/SystemStatus.jsx'
+import AuditPage from './pages/AuditPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SpacesPage from './pages/SpacesPage.jsx'
 import UsersPage from './pages/UsersPage.jsx'
@@ -60,13 +61,22 @@ export default function App() {
               Spaces
             </button>
             {user.role === 'supervisor' && (
-              <button
-                className="link"
-                aria-current={page === 'users' ? 'page' : undefined}
-                onClick={() => setPage('users')}
-              >
-                Users
-              </button>
+              <>
+                <button
+                  className="link"
+                  aria-current={page === 'audit' ? 'page' : undefined}
+                  onClick={() => setPage('audit')}
+                >
+                  Audit log
+                </button>
+                <button
+                  className="link"
+                  aria-current={page === 'users' ? 'page' : undefined}
+                  onClick={() => setPage('users')}
+                >
+                  Users
+                </button>
+              </>
             )}
           </nav>
         )}
@@ -97,6 +107,7 @@ export default function App() {
         )}
         {state === 'ready' && !user && <LoginPage onLogin={setUser} />}
         {state === 'ready' && user && page === 'spaces' && <SpacesPage user={user} />}
+        {state === 'ready' && user?.role === 'supervisor' && page === 'audit' && <AuditPage />}
         {state === 'ready' && user?.role === 'supervisor' && page === 'users' && <UsersPage />}
       </main>
     </>

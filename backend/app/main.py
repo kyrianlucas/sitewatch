@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import Db
-from app.routers import alarms, auth, entries, live, sensors, spaces, users
+from app.routers import alarms, audit, auth, entries, live, sensors, spaces, users
 from app.watcher import AlarmWatcher
 
 logger = logging.getLogger(__name__)
@@ -37,6 +37,7 @@ app.include_router(spaces.router)
 app.include_router(entries.router)
 app.include_router(users.router)
 app.include_router(alarms.router)
+app.include_router(audit.router)
 app.include_router(sensors.router)
 app.include_router(live.router)
 

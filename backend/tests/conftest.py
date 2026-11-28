@@ -52,6 +52,9 @@ def clean_tables(test_database):
     """Start every test with empty tables, so tests cannot affect each other."""
     assert engine.url.database.endswith("_test")
     with engine.begin() as connection:
+        # The audit log refuses deletes (migration 0006). "replica" mode switches
+        # triggers off for this one connection, which only a database admin may do.
+        connection.execute(text("SET LOCAL session_replication_role = replica"))
         for table in reversed(Base.metadata.sorted_tables):
             connection.execute(table.delete())
 
