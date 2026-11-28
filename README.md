@@ -78,30 +78,28 @@ live gas levels, the people inside, and loud, unmissable alarms.
 ## How it works
 
 ```mermaid
-flowchart LR
-    sim["Gas monitor simulator<br/>(Python)"]
+flowchart TB
     browser["Browser<br/>React + Vite"]
+    sim["Gas monitor simulator<br/>Python"]
 
-    subgraph backend["Backend (FastAPI)"]
-        api["REST API<br/>login, permits, entries,<br/>alarms, audit"]
-        sensors["Sensor API<br/>(X-Sensor-Key)"]
-        rules["Alarm rules"]
-        watcher["Alarm watcher<br/>(checks every second)"]
+    subgraph backend["Backend: FastAPI"]
+        api["REST API<br/>login, permits, entries, alarms, audit"]
+        sensors["Sensor API<br/>X-Sensor-Key"]
+        watcher["Alarm watcher<br/>checks every second"]
+        rules["Safety rules<br/>permits, entries, alarms"]
         hub["Live hub"]
     end
 
     db[("PostgreSQL")]
 
-    sim -- "reading every 2 s" --> sensors
     browser -- "HTTPS requests" --> api
-    hub -- "WebSocket: every change, live" --> browser
-    sensors --> rules
+    sim -- "reading every 2 s" --> sensors
     api --> rules
+    sensors --> rules
     watcher --> rules
-    rules --> db
-    api --> db
+    rules -- "save" --> db
     rules -- "after each save" --> hub
-    api -- "after each save" --> hub
+    hub -- "WebSocket: every change, live" --> browser
 ```
 
 1. **A reading arrives.** The simulator posts H2S, O2, LEL and CO levels with a secret
