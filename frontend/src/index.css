@@ -508,3 +508,34 @@ dd {
 .audit-alarm td {
   color: var(--danger);
 }
+
+.alarm-offline {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  color: #14181d;
+  background: var(--accent);
+  border-radius: 6px;
+}
+
+.alarm-offline p {
+  opacity: 1;
+  margin: 0 0 0.5rem;
+}
+
+.alarm-offline button {
+  border-color: #14181d;
+}
+
+/* Read out by screen readers, but not shown on screen */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.user-actions .entry-form {
+  margin-top: 0.5rem;
+}

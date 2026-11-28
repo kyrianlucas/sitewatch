@@ -3,7 +3,93 @@ import { api } from '../api.js'
 
 const EMPTY_FORM = { full_name: '', username: '', password: '', role: 'attendant' }
 
-export default function UsersPage() {
+function byUsername(a, b) {
+  return a.username.localeCompare(b.username)
+}
+
+// The buttons on one row: reset a forgotten password, or turn the account off/on
+function UserActions({ user, onChanged }) {
+  const [resetting, setResetting] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function run(action, done) {
+    setBusy(true)
+    setMessage('')
+    try {
+      await action()
+      done()
+    } catch (problem) {
+      setMessage(problem.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function resetPassword(event) {
+    event.preventDefault()
+    run(
+      () => api(`/users/${user.id}/password`, { method: 'POST', body: { new_password: newPassword } }),
+      () => {
+        setResetting(false)
+        setNewPassword('')
+        setMessage(`Password reset. Give it to ${user.full_name} in person.`)
+      },
+    )
+  }
+
+  function toggleActive() {
+    const action = user.is_active ? 'deactivate' : 'reactivate'
+    if (user.is_active && !window.confirm(`Turn off ${user.full_name}'s account? They will be logged out.`)) {
+      return
+    }
+    run(
+      async () => onChanged(await api(`/users/${user.id}/${action}`, { method: 'POST' })),
+      () => {},
+    )
+  }
+
+  return (
+    <div className="user-actions">
+      <div className="actions">
+        <button onClick={() => setResetting(!resetting)} disabled={busy}>
+          Reset password
+        </button>
+        <button onClick={toggleActive} disabled={busy}>
+          {user.is_active ? 'Turn off' : 'Turn on'}
+        </button>
+      </div>
+      {resetting && (
+        <form className="entry-form" onSubmit={resetPassword}>
+          <label>
+            New password for {user.full_name}
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              minLength={10}
+              maxLength={128}
+              autoComplete="new-password"
+              required
+              autoFocus
+            />
+          </label>
+          <button className="primary" disabled={busy}>
+            Save
+          </button>
+        </form>
+      )}
+      {message && (
+        <p className="small" role="status">
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export default function UsersPage({ currentUser }) {
   const [users, setUsers] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
@@ -16,6 +102,12 @@ export default function UsersPage() {
       .catch((problem) => setError(problem.message))
   }, [])
 
+  function keep(changed) {
+    setUsers((current) =>
+      [...(current ?? []).filter((user) => user.id !== changed.id), changed].sort(byUsername),
+    )
+  }
+
   function change(event) {
     setForm({ ...form, [event.target.name]: event.target.value })
   }
@@ -27,9 +119,7 @@ export default function UsersPage() {
     setSuccess('')
     try {
       const created = await api('/users', { method: 'POST', body: form })
-      setUsers((current) =>
-        [...(current ?? []), created].sort((a, b) => a.username.localeCompare(b.username)),
-      )
+      keep(created)
       setForm(EMPTY_FORM)
       setSuccess(`Added ${created.full_name}.`)
     } catch (problem) {
@@ -43,28 +133,45 @@ export default function UsersPage() {
     <>
       <section className="card">
         <h1>Users</h1>
+        <p className="muted">
+          Accounts are turned off rather than deleted, so the audit log still shows who did what.
+        </p>
         {users === null && !error && <p>Loading…</p>}
         {users && (
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Username</th>
-                <th>Role</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((user) => (
-                <tr key={user.id}>
-                  <td>{user.full_name}</td>
-                  <td>{user.username}</td>
-                  <td>
-                    <span className="badge">{user.role}</span>
-                  </td>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Username</th>
+                  <th>Role</th>
+                  <th>Account</th>
+                  <th>
+                    <span className="visually-hidden">Actions</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {users.map((user) => (
+                  <tr key={user.id} className={user.is_active ? undefined : 'muted'}>
+                    <td>{user.full_name}</td>
+                    <td>{user.username}</td>
+                    <td>
+                      <span className="badge">{user.role}</span>
+                    </td>
+                    <td>{user.is_active ? 'On' : 'Turned off'}</td>
+                    <td>
+                      {user.id === currentUser.id ? (
+                        <span className="small">This is you</span>
+                      ) : (
+                        <UserActions user={user} onChanged={keep} />
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 

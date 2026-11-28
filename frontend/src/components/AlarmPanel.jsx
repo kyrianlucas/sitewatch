@@ -51,12 +51,20 @@ function AlarmRow({ alarm, spaceName, onChanged }) {
 }
 
 // Every alarm that needs attention, from every space, at the top of the page
-export default function AlarmPanel({ spaces, onChanged }) {
+export default function AlarmPanel({ spaces, connected, onChanged }) {
   const alarms = spaces
     .flatMap((space) => space.open_alarms.map((alarm) => ({ alarm, spaceName: space.name })))
     .sort((a, b) => a.alarm.started_at.localeCompare(b.alarm.started_at))
   const needsAcknowledging = alarms.some(({ alarm }) => !alarm.acknowledged_at)
-  const { blocked, allowSound } = useAlarmSound(needsAcknowledging)
+
+  // Without the server, nobody can acknowledge, so the sound would never stop.
+  // Allow muting it here, until the connection comes back.
+  const [mutedOffline, setMutedOffline] = useState(false)
+  useEffect(() => {
+    if (connected) setMutedOffline(false)
+  }, [connected])
+
+  const { blocked, allowSound } = useAlarmSound(needsAcknowledging && !mutedOffline)
 
   // Show it in the browser tab too, in case the page is hidden behind another one
   useEffect(() => {
@@ -79,7 +87,20 @@ export default function AlarmPanel({ spaces, onChanged }) {
         {alarms.length} alarm{alarms.length === 1 ? '' : 's'}
         {needsAcknowledging ? ': acknowledge to silence' : ''}
       </h2>
-      {blocked && (
+      {!connected && (
+        <div className="alarm-offline" role="alert">
+          <p>
+            <strong>Cannot reach the server.</strong> These alarms may be out of date, new
+            alarms will not show, and Acknowledge will not work until it reconnects. Check the
+            space in person.
+          </p>
+          {needsAcknowledging && !mutedOffline && (
+            <button onClick={() => setMutedOffline(true)}>Mute until reconnected</button>
+          )}
+          {mutedOffline && <p className="small">Sound muted. It comes back when the server does.</p>}
+        </div>
+      )}
+      {blocked && !mutedOffline && (
         <button className="primary" onClick={allowSound}>
           Turn on alarm sound
         </button>

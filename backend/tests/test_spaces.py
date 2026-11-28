@@ -21,6 +21,14 @@ NEW_SPACE = {
 GAS_FIELDS = ["h2s_max", "o2_min", "o2_max", "lel_max", "co_max"]
 
 
+def edit(client, space_id, **changes):
+    """Edit a space the way the page does: sending back the version it last saw."""
+    version = client.get(f"/api/spaces/{space_id}").json().get("version", 1)
+    return client.put(
+        f"/api/spaces/{space_id}", json=NEW_SPACE | changes | {"version": version}
+    )
+
+
 @pytest.fixture
 def space(supervisor):
     response = supervisor.post("/api/spaces", json=NEW_SPACE)
@@ -148,7 +156,7 @@ def test_attendant_can_view_spaces(space, attendant):
 @pytest.mark.parametrize("space_id", ["999", "2147483647"])
 def test_unknown_space_is_not_found(supervisor, space_id):
     assert supervisor.get(f"/api/spaces/{space_id}").status_code == 404
-    assert supervisor.put(f"/api/spaces/{space_id}", json=NEW_SPACE).status_code == 404
+    assert edit(supervisor, space_id).status_code == 404
     assert supervisor.post(f"/api/spaces/{space_id}/open").status_code == 404
 
 
@@ -164,7 +172,7 @@ def test_attendant_cannot_change_anything(space, attendant):
     url = f"/api/spaces/{space['id']}"
 
     assert attendant.post("/api/spaces", json=NEW_SPACE | {"name": "X"}).status_code == 403
-    assert attendant.put(url, json=NEW_SPACE | {"co_max": 25}).status_code == 403
+    assert edit(attendant, space["id"], co_max=25).status_code == 403
     assert attendant.post(f"{url}/open").status_code == 403
     assert attendant.post(f"{url}/close").status_code == 403
     assert attendant.get("/api/spaces").json() == [space]
@@ -173,7 +181,7 @@ def test_attendant_cannot_change_anything(space, attendant):
 def test_supervisor_can_edit_a_space(supervisor, space):
     url = f"/api/spaces/{space['id']}"
 
-    response = supervisor.put(url, json=NEW_SPACE | {"co_max": 25.5})
+    response = edit(supervisor, space["id"], co_max=25.5)
 
     assert response.status_code == 200
     assert supervisor.get(url).json()["co_max"] == 25.5
@@ -182,14 +190,14 @@ def test_supervisor_can_edit_a_space(supervisor, space):
 def test_editing_cannot_bypass_the_limits(supervisor, space):
     url = f"/api/spaces/{space['id']}"
 
-    assert supervisor.put(url, json=NEW_SPACE | {"h2s_max": 100}).status_code == 422
+    assert edit(supervisor, space["id"], h2s_max=100).status_code == 422
     assert supervisor.get(url).json()["h2s_max"] == 10
 
 
 def test_a_space_cannot_be_renamed_to_a_taken_name(supervisor, space):
     other = supervisor.post("/api/spaces", json=NEW_SPACE | {"name": "Tank 8"}).json()
 
-    response = supervisor.put(f"/api/spaces/{other['id']}", json=NEW_SPACE)
+    response = edit(supervisor, other["id"], name="Tank 7")
 
     assert response.status_code == 409
     assert supervisor.get(f"/api/spaces/{other['id']}").json()["name"] == "Tank 8"
@@ -216,14 +224,14 @@ def test_creating_a_space_is_logged_with_its_limits(space, db):
 
 
 def test_edits_log_only_what_changed(supervisor, space, db):
-    supervisor.put(f"/api/spaces/{space['id']}", json=NEW_SPACE | {"o2_min": 19.8})
+    edit(supervisor, space["id"], o2_min=19.8)
 
     assert events(db)[-1].action == "space_updated"
     assert events(db)[-1].details == {"o2_min": {"from": 19.5, "to": 19.8}}
 
 
 def test_an_edit_that_changes_nothing_is_not_logged(supervisor, space, db):
-    supervisor.put(f"/api/spaces/{space['id']}", json=NEW_SPACE)
+    edit(supervisor, space["id"])
 
     assert len(events(db)) == 1
 
@@ -239,6 +247,6 @@ def test_opening_twice_is_logged_once(supervisor, space, db):
 
 def test_a_failed_change_is_not_logged(supervisor, space, db):
     supervisor.post("/api/spaces", json=NEW_SPACE)
-    supervisor.put(f"/api/spaces/{space['id']}", json=NEW_SPACE | {"h2s_max": 100})
+    edit(supervisor, space["id"], h2s_max=100)
 
     assert len(events(db)) == 1

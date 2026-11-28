@@ -29,8 +29,24 @@ def user_for_session(db: Session, token_hash: str) -> User | None:
         .where(
             LoginSession.token_hash == token_hash,
             LoginSession.expires_at > datetime.now(UTC),
+            User.is_active,
         )
     )
+
+
+def end_sessions(db: Session, user_id: int, *, keep: str | None = None) -> list[str]:
+    """Log a user out everywhere (except the session `keep`). Does not commit.
+
+    Returns the ended sessions, so the caller can close their live feeds too,
+    once the change is committed.
+    """
+    query = select(LoginSession).where(LoginSession.user_id == user_id)
+    if keep is not None:
+        query = query.where(LoginSession.token_hash != keep)
+    sessions = db.scalars(query).all()
+    for session in sessions:
+        db.delete(session)
+    return [session.token_hash for session in sessions]
 
 
 def session_is_valid(token_hash: str) -> bool:

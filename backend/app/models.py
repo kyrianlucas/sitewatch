@@ -15,6 +15,7 @@ from sqlalchemy import (
     Numeric,
     String,
     false,
+    true,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -47,6 +48,9 @@ class User(Base):
             values_callable=lambda roles: [role.value for role in roles],
         )
     )
+    # A turned-off account cannot log in. Kept rather than deleted, because the
+    # audit log and past entries still point at it.
+    is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -88,6 +92,9 @@ class Space(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # Goes up by one every time the row changes. The edit form sends back the
+    # version it started from, so an edit made in the meantime is never overwritten.
+    version: Mapped[int] = mapped_column(default=1, server_default="1")
 
     # Only the people inside right now (no exit time yet), oldest entry first
     active_entries: Mapped[list["Entry"]] = relationship(
@@ -115,6 +122,8 @@ class Space(Base):
         # "Tank 1" and "TANK 1" count as the same name
         Index("uq_spaces_name_lower", func.lower(name), unique=True),
     )
+    # SQLAlchemy adds 1 to version on every UPDATE of this row, by itself
+    __mapper_args__ = {"version_id_col": version}
 
 
 class AuditEvent(Base):

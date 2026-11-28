@@ -72,7 +72,21 @@ class UserOut(BaseModel):
     username: str
     full_name: str
     role: Role
+    is_active: bool
     created_at: datetime
+
+
+class PasswordChange(BaseModel):
+    """Changing your own password: prove it is you with the current one."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: NewPassword
+
+
+class PasswordReset(BaseModel):
+    """A supervisor setting a new password for someone who forgot theirs."""
+
+    new_password: NewPassword
 
 
 def _whole_number(field: str):
@@ -103,6 +117,12 @@ class SpaceIn(BaseModel):
     o2_max: Annotated[GasLevel, _gas_limit("o2_max")]
     lel_max: Annotated[GasLevel, _gas_limit("lel_max")]
     co_max: Annotated[GasLevel, _gas_limit("co_max")]
+
+
+class SpaceUpdate(SpaceIn):
+    """An edit also says which version of the space it started from."""
+
+    version: int = Field(strict=True, ge=1)
 
 
 class EntryIn(BaseModel):
@@ -160,6 +180,7 @@ class SpaceOut(BaseModel):
     lel_max: GasLevel
     co_max: GasLevel
     created_at: datetime
+    version: int
     active_entries: list[EntryOut]
     # Alarms still happening, or over but not yet acknowledged
     open_alarms: list[AlarmOut]

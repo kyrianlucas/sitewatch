@@ -23,6 +23,7 @@ from app.database import Base, SessionLocal, engine
 from app.main import app
 from app.models import Role, User
 from app.security import hash_password
+from app.throttle import login_throttle
 
 TEST_PASSWORD = "correct-horse-battery"
 SENSOR_KEY = os.environ["SENSOR_API_KEY"]
@@ -57,6 +58,12 @@ def clean_tables(test_database):
         connection.execute(text("SET LOCAL session_replication_role = replica"))
         for table in reversed(Base.metadata.sorted_tables):
             connection.execute(table.delete())
+
+
+@pytest.fixture(autouse=True)
+def forget_failed_logins():
+    """Wrong passwords in one test must not lock accounts in the next."""
+    login_throttle.clear()
 
 
 @pytest.fixture

@@ -17,7 +17,7 @@ from app.live import CLOSE_LOGGED_OUT, CLOSE_SERVER_ERROR, CLOSE_TOO_SLOW, VIEWE
 from app.models import LoginSession
 from app.routers import live as live_route
 from tests.test_readings import send
-from tests.test_spaces import NEW_SPACE
+from tests.test_spaces import NEW_SPACE, edit
 
 
 def connect(browser, **headers):
@@ -128,7 +128,7 @@ def test_refused_and_empty_changes_are_not_pushed(supervisor, attendant):
 
         assert attendant.post(f"{url}/open").status_code == 403
         supervisor.post(f"{url}/close")  # already closed
-        supervisor.put(url, json=NEW_SPACE)  # nothing different
+        edit(supervisor, space["id"])  # nothing different
         assert attendant.post(f"{url}/entries", json={"worker_name": "Jo"}).status_code == 409
         supervisor.post(f"{url}/open")  # a real change
 

@@ -79,7 +79,7 @@ export default function SpacesPage({ user }) {
         </p>
       )}
 
-      <AlarmPanel spaces={spaces} onChanged={applySpace} />
+      <AlarmPanel spaces={spaces} connected={connection === 'live'} onChanged={applySpace} />
 
       {editing === 'new' && (
         <SpaceForm rules={rules} onSaved={handleSaved} onCancel={() => setEditing(null)} />

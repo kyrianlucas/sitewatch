@@ -18,7 +18,7 @@ from app.database import Db
 from app.limits import LIMIT_RULES, LimitRule
 from app.live import hub
 from app.models import Entry, Space, User
-from app.schemas import EntryIn, RowId, SpaceIn, SpaceOut
+from app.schemas import EntryIn, RowId, SpaceIn, SpaceOut, SpaceUpdate
 
 router = APIRouter(
     prefix="/api/spaces", tags=["spaces"], dependencies=[Depends(get_current_user)]
@@ -81,11 +81,19 @@ def create_space(new_space: SpaceIn, db: Db, user: Supervisor) -> Space:
 
 
 @router.put("/{space_id}", response_model=SpaceOut)
-def update_space(space_id: RowId, changes: SpaceIn, db: Db, user: Supervisor) -> Space:
+def update_space(space_id: RowId, changes: SpaceUpdate, db: Db, user: Supervisor) -> Space:
     space = _get_space(db, space_id, lock=True)
+    if changes.version != space.version:
+        # Someone saved a change (or opened the permit) after this form was opened.
+        # Saving now would quietly undo their change.
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"{space.name} was changed by someone else while you were editing. "
+            "Cancel, then open the form again to see the latest values.",
+        )
 
-    new_values = changes.model_dump()
-    readable = changes.model_dump(mode="json")
+    new_values = changes.model_dump(exclude={"version"})
+    readable = changes.model_dump(mode="json", exclude={"version"})
     changed = {}
     for field, new_value in new_values.items():
         old_value = getattr(space, field)

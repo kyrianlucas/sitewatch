@@ -16,6 +16,10 @@ SYSTEM = "System"
 # Every kind of event the log may hold. The audit page filters by these.
 ACTIONS = (
     "user_created",
+    "user_deactivated",
+    "user_reactivated",
+    "password_changed",
+    "password_reset",
     "space_created",
     "space_updated",
     "permit_opened",

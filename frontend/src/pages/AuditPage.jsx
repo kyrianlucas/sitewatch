@@ -4,6 +4,10 @@ import { api } from '../api.js'
 // Plain words for each kind of event. The keys match ACTIONS in backend/app/audit.py.
 const ACTION_NAMES = {
   user_created: 'Account created',
+  user_deactivated: 'Account turned off',
+  user_reactivated: 'Account turned on',
+  password_changed: 'Password changed',
+  password_reset: 'Password reset',
   space_created: 'Space created',
   space_updated: 'Space edited',
   permit_opened: 'Permit opened',
@@ -22,6 +26,10 @@ function describe(event) {
   switch (event.action) {
     case 'user_created':
       return `${details.full_name} (${details.username}), ${details.role}`
+    case 'user_deactivated':
+    case 'user_reactivated':
+    case 'password_reset':
+      return details.username
     case 'space_created':
       return `${details.location}. Up to ${details.max_entrants} people, check every ${details.check_in_minutes} min`
     case 'space_updated':

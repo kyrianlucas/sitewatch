@@ -3,6 +3,7 @@ import { api, setLoggedOutHandler } from './api.js'
 import SystemStatus from './components/SystemStatus.jsx'
 import AuditPage from './pages/AuditPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import PasswordPage from './pages/PasswordPage.jsx'
 import SpacesPage from './pages/SpacesPage.jsx'
 import UsersPage from './pages/UsersPage.jsx'
 
@@ -86,6 +87,13 @@ export default function App() {
             <span>
               {user.full_name} <span className="badge">{user.role}</span>
             </span>
+            <button
+              className="link"
+              aria-current={page === 'password' ? 'page' : undefined}
+              onClick={() => setPage('password')}
+            >
+              Change password
+            </button>
             <button onClick={logOut}>Log out</button>
           </div>
         )}
@@ -108,7 +116,10 @@ export default function App() {
         {state === 'ready' && !user && <LoginPage onLogin={setUser} />}
         {state === 'ready' && user && page === 'spaces' && <SpacesPage user={user} />}
         {state === 'ready' && user?.role === 'supervisor' && page === 'audit' && <AuditPage />}
-        {state === 'ready' && user?.role === 'supervisor' && page === 'users' && <UsersPage />}
+        {state === 'ready' && user?.role === 'supervisor' && page === 'users' && (
+          <UsersPage currentUser={user} />
+        )}
+        {state === 'ready' && user && page === 'password' && <PasswordPage />}
       </main>
     </>
   )

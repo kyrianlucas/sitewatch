@@ -12,6 +12,9 @@ function startingValues(space, rules) {
 // Used both to create a space (no `space` given) and to edit one
 export default function SpaceForm({ space, rules, onSaved, onCancel }) {
   const [form, setForm] = useState(() => startingValues(space, rules))
+  // The version when the form opened. Live updates may change `space` while
+  // the form is open; the server uses this to spot that and refuse to overwrite.
+  const [version] = useState(space?.version)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -28,7 +31,7 @@ export default function SpaceForm({ space, rules, onSaved, onCancel }) {
     for (const field of Object.keys(rules)) body[field] = Number(form[field])
     try {
       const saved = space
-        ? await api(`/spaces/${space.id}`, { method: 'PUT', body })
+        ? await api(`/spaces/${space.id}`, { method: 'PUT', body: { ...body, version } })
         : await api('/spaces', { method: 'POST', body })
       onSaved(saved)
     } catch (problem) {

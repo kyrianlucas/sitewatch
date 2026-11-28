@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select, update
 
 from app.models import AuditEvent, Entry
-from tests.test_spaces import NEW_SPACE
+from tests.test_spaces import NEW_SPACE, edit
 
 
 @pytest.fixture
@@ -246,7 +246,7 @@ def test_a_shorter_interval_applies_straight_away(supervisor, attendant, open_sp
     enter(attendant, open_space, "Jordan Lee")
     pretend_minutes_passed(db, 6)
 
-    supervisor.put(f"/api/spaces/{open_space['id']}", json=NEW_SPACE | {"check_in_minutes": 5})
+    edit(supervisor, open_space["id"], check_in_minutes=5)
 
     [entry] = attendant.get(f"/api/spaces/{open_space['id']}").json()["active_entries"]
     assert entry["overdue"] is True
