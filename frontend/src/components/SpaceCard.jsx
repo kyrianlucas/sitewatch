@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import GasPanel from './GasPanel.jsx'
 import Occupants from './Occupants.jsx'
+import { ClockIcon, EditIcon, LockIcon, PinIcon, UnlockIcon, UsersIcon } from './icons.jsx'
 
 export default function SpaceCard({ space, reading, now, canManage, onChanged, onEdit }) {
   const [error, setError] = useState('')
@@ -28,28 +29,36 @@ export default function SpaceCard({ space, reading, now, canManage, onChanged, o
 
   const alarmRunning = space.open_alarms.some((alarm) => alarm.cleared_at === null)
 
+  const state = alarmRunning ? 'alarm' : space.is_open ? 'open' : 'closed'
+
   return (
-    <article className={`card space ${alarmRunning ? 'space-alarm' : ''}`}>
+    <article className={`card space space-${state}`}>
       <div className="space-heading">
-        <h2>{space.name}</h2>
+        <div>
+          <h2>{space.name}</h2>
+          <p className="space-location">
+            <PinIcon />
+            {space.location}
+          </p>
+        </div>
         <div className="badges">
           {alarmRunning && <span className="badge badge-danger">ALARM</span>}
           <span className={`badge ${space.is_open ? 'permit-open' : 'permit-closed'}`}>
+            {space.is_open ? <UnlockIcon size={13} /> : <LockIcon size={13} />}
             Permit {space.is_open ? 'open' : 'closed'}
           </span>
         </div>
       </div>
-      <p className="muted">{space.location}</p>
-      <dl>
-        <div>
-          <dt>Max entrants</dt>
-          <dd>{space.max_entrants}</dd>
-        </div>
-        <div>
-          <dt>Check in every</dt>
-          <dd>{space.check_in_minutes} min</dd>
-        </div>
-      </dl>
+      <ul className="space-facts">
+        <li>
+          <UsersIcon size={14} />
+          Up to {space.max_entrants} {space.max_entrants === 1 ? 'person' : 'people'}
+        </li>
+        <li>
+          <ClockIcon />
+          Check every {space.check_in_minutes} min
+        </li>
+      </ul>
       <GasPanel space={space} reading={reading} now={now} />
       <Occupants space={space} now={now} onChanged={onChanged} />
       {error && (
@@ -58,11 +67,15 @@ export default function SpaceCard({ space, reading, now, canManage, onChanged, o
         </p>
       )}
       {canManage && (
-        <div className="actions">
+        <div className="actions space-actions">
           <button onClick={togglePermit} disabled={busy}>
+            {space.is_open ? <LockIcon /> : <UnlockIcon />}
             {space.is_open ? 'Close permit' : 'Open permit'}
           </button>
-          <button onClick={onEdit}>Edit</button>
+          <button onClick={onEdit}>
+            <EditIcon />
+            Edit
+          </button>
         </div>
       )}
     </article>
