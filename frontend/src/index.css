@@ -595,8 +595,26 @@ tbody tr:hover {
     display: none;
   }
 
+  /* A two-row header would hide too much of a small screen, so let it scroll away */
+  .topbar {
+    position: static;
+    justify-content: space-between;
+  }
+
+  .status {
+    margin-left: 0;
+  }
+
   main {
     padding: 1.25rem 0.9rem 3rem;
+  }
+
+  .card {
+    padding: 1.15rem;
+  }
+
+  .space {
+    padding-top: 1.4rem;
   }
 }
 
@@ -911,6 +929,7 @@ tbody tr:hover {
 
 .gas-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem;
@@ -926,9 +945,6 @@ tbody tr:hover {
 .gas-limit {
   font-size: 0.72rem;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .gas-value {
