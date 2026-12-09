@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import { DownloadIcon } from '../components/icons.jsx'
 
 // Plain words for each kind of event. The keys match ACTIONS in backend/app/audit.py.
 const ACTION_NAMES = {
@@ -18,6 +19,14 @@ const ACTION_NAMES = {
   alarm_started: 'Alarm started',
   alarm_acknowledged: 'Alarm acknowledged',
   alarm_cleared: 'Alarm ended',
+}
+
+// A colour for each group of events, so alarms and entries stand out in a long list
+function category(action) {
+  if (action.startsWith('alarm_')) return 'alarm'
+  if (action.startsWith('worker_')) return 'worker'
+  if (action.startsWith('permit_') || action.startsWith('space_')) return 'permit'
+  return 'account'
 }
 
 // A short sentence from an event's details
@@ -124,9 +133,13 @@ export default function AuditPage() {
   return (
     <section className="card">
       <div className="page-heading">
-        <h1>Audit log</h1>
+        <div>
+          <p className="eyebrow">Supervisor</p>
+          <h1>Audit log</h1>
+        </div>
         {/* An ordinary link: the browser downloads the file, sending the login cookie */}
         <a className="button-link" href={`/api/audit/export.csv?${toQuery(filters)}`} download>
+          <DownloadIcon />
           Download CSV
         </a>
       </div>
@@ -193,8 +206,14 @@ export default function AuditPage() {
             <tbody>
               {events.map((event) => (
                 <tr key={event.id} className={event.action === 'alarm_started' ? 'audit-alarm' : ''}>
-                  <td className="nowrap">{new Date(event.created_at).toLocaleString()}</td>
-                  <td>{ACTION_NAMES[event.action] ?? event.action}</td>
+                  <td className="nowrap audit-time">
+                    {new Date(event.created_at).toLocaleString()}
+                  </td>
+                  <td>
+                    <span className={`event event-${category(event.action)}`}>
+                      {ACTION_NAMES[event.action] ?? event.action}
+                    </span>
+                  </td>
                   <td>{event.actor_name}</td>
                   <td>{event.space_name ?? ''}</td>
                   <td>{describe(event)}</td>

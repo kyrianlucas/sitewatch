@@ -39,7 +39,9 @@ export default function PasswordPage() {
 
   return (
     <form className="card narrow" onSubmit={submit}>
+      <p className="eyebrow">Your account</p>
       <h1>Change password</h1>
+      <p className="muted">Other browsers logged in as you will be logged out.</p>
       <label>
         Current password
         <input
@@ -86,7 +88,7 @@ export default function PasswordPage() {
           {success}
         </p>
       )}
-      <button className="primary" disabled={busy}>
+      <button className="primary wide" disabled={busy}>
         {busy ? 'Saving…' : 'Change password'}
       </button>
     </form>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import Avatar from '../components/Avatar.jsx'
 
 const EMPTY_FORM = { full_name: '', username: '', password: '', role: 'attendant' }
 
@@ -56,7 +57,11 @@ function UserActions({ user, onChanged }) {
         <button onClick={() => setResetting(!resetting)} disabled={busy}>
           Reset password
         </button>
-        <button onClick={toggleActive} disabled={busy}>
+        <button
+          className={user.is_active ? 'danger' : undefined}
+          onClick={toggleActive}
+          disabled={busy}
+        >
           {user.is_active ? 'Turn off' : 'Turn on'}
         </button>
       </div>
@@ -132,6 +137,7 @@ export default function UsersPage({ currentUser }) {
   return (
     <>
       <section className="card">
+        <p className="eyebrow">Supervisor</p>
         <h1>Users</h1>
         <p className="muted">
           Accounts are turned off rather than deleted, so the audit log still shows who did what.
@@ -154,12 +160,22 @@ export default function UsersPage({ currentUser }) {
               <tbody>
                 {users.map((user) => (
                   <tr key={user.id} className={user.is_active ? undefined : 'muted'}>
-                    <td>{user.full_name}</td>
+                    <td>
+                      <span className="user-name">
+                        <Avatar name={user.full_name} size="small" />
+                        {user.full_name}
+                      </span>
+                    </td>
                     <td>{user.username}</td>
                     <td>
-                      <span className="badge">{user.role}</span>
+                      <span className={`role role-${user.role}`}>{user.role}</span>
                     </td>
-                    <td>{user.is_active ? 'On' : 'Turned off'}</td>
+                    <td>
+                      <span className={`account-state ${user.is_active ? 'on' : 'off'}`}>
+                        <span className="status-dot" aria-hidden="true" />
+                        {user.is_active ? 'On' : 'Turned off'}
+                      </span>
+                    </td>
                     <td>
                       {user.id === currentUser.id ? (
                         <span className="small">This is you</span>
@@ -175,7 +191,7 @@ export default function UsersPage({ currentUser }) {
         )}
       </section>
 
-      <form className="card" onSubmit={submit}>
+      <form className="card user-form" onSubmit={submit}>
         <h2>Add a user</h2>
         <label>
           Full name

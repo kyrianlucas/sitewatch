@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { useAlarmSound } from '../alarmSound.js'
+import { CheckIcon, SirenIcon } from './icons.jsx'
 
 function clock(isoTime) {
   return new Date(isoTime).toLocaleTimeString()
@@ -30,6 +31,7 @@ function AlarmRow({ alarm, spaceName, onChanged }) {
   return (
     <li className={running ? 'alarm-running' : 'alarm-ended'}>
       <div>
+        <span className="alarm-state">{running ? 'Active' : 'Ended'}</span>
         <strong>{spaceName}</strong>: {alarm.message}
         {alarm.worst_level !== null && alarm.worst_level !== alarm.start_level && (
           <span>
@@ -42,7 +44,8 @@ function AlarmRow({ alarm, spaceName, onChanged }) {
         {error && <div className="small">{error}</div>}
       </div>
       {!alarm.acknowledged_at && (
-        <button onClick={acknowledge} disabled={busy}>
+        <button className="acknowledge" onClick={acknowledge} disabled={busy}>
+          <CheckIcon />
           Acknowledge
         </button>
       )}
@@ -83,10 +86,15 @@ export default function AlarmPanel({ spaces, connected, onChanged }) {
       className={`alarm-panel ${needsAcknowledging ? 'alarm-flashing' : ''}`}
       aria-label="Alarms"
     >
-      <h2>
-        {alarms.length} alarm{alarms.length === 1 ? '' : 's'}
-        {needsAcknowledging ? ': acknowledge to silence' : ''}
-      </h2>
+      <div className="alarm-heading">
+        <span className="alarm-icon">
+          <SirenIcon />
+        </span>
+        <h2>
+          {alarms.length} alarm{alarms.length === 1 ? '' : 's'}
+          {needsAcknowledging ? ': acknowledge to silence' : ''}
+        </h2>
+      </div>
       {!connected && (
         <div className="alarm-offline" role="alert">
           <p>

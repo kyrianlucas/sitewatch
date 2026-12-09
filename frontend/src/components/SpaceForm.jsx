@@ -41,8 +41,9 @@ export default function SpaceForm({ space, rules, onSaved, onCancel }) {
   }
 
   return (
-    <form className="card" onSubmit={submit}>
-      <h2>{space ? `Edit ${space.name}` : 'New space'}</h2>
+    <form className="card space-form" onSubmit={submit}>
+      <p className="eyebrow">{space ? 'Edit space' : 'New space'}</p>
+      <h2>{space ? space.name : 'Add a confined space'}</h2>
       <div className="fields">
         <label>
           Name

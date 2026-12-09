@@ -147,12 +147,13 @@ nav {
   border-radius: 999px;
 }
 
-.nav-link:hover {
+.nav-link:hover:not(:disabled) {
   color: var(--text);
   background: var(--panel-raised);
 }
 
-.nav-link[aria-current='page'] {
+.nav-link[aria-current='page'],
+.nav-link[aria-current='page']:hover:not(:disabled) {
   color: var(--accent-ink);
   background: var(--accent);
   font-weight: 600;
@@ -202,7 +203,7 @@ nav {
   border-radius: 50%;
 }
 
-.icon-button:hover,
+.icon-button:hover:not(:disabled),
 .icon-button[aria-current='page'] {
   color: var(--accent);
   border-color: var(--accent);
@@ -1219,21 +1220,52 @@ tbody tr:hover {
 /* ---- Alarms ------------------------------------------------------------- */
 
 .alarm-panel {
+  position: relative;
   margin-bottom: 1.5rem;
-  padding: 1rem 1.25rem;
+  padding: 1.25rem 1.4rem 1.1rem;
+  overflow: hidden;
   color: #fff;
-  background: #5c1a17;
+  background: linear-gradient(180deg, #4a1414, #2c0d0e);
   border: 2px solid var(--danger);
-  border-radius: 8px;
+  border-radius: var(--radius);
+  box-shadow: 0 0 40px rgba(255, 95, 95, 0.25);
 }
 
-.alarm-panel h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.2rem;
+/* Warning-tape stripe along the top edge */
+.alarm-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, var(--danger) 0 12px, #2c0d0e 12px 24px);
+}
+
+.alarm-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.2rem 0 0.9rem;
+}
+
+.alarm-heading h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.alarm-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--danger);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(255, 95, 95, 0.25);
 }
 
 .alarm-panel ul {
-  margin: 0.75rem 0;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
   padding: 0;
   list-style: none;
 }
@@ -1244,20 +1276,46 @@ tbody tr:hover {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  padding: 0.6rem 0.75rem;
-  margin-bottom: 0.5rem;
-  border-radius: 6px;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
   overflow-wrap: anywhere;
 }
 
 .alarm-running {
-  background: rgba(255, 123, 114, 0.25);
-  border-left: 4px solid var(--danger);
+  background: rgba(255, 95, 95, 0.2);
+  border: 1px solid rgba(255, 95, 95, 0.55);
+  border-left: 5px solid var(--danger);
 }
 
 .alarm-ended {
-  background: rgba(255, 255, 255, 0.06);
-  border-left: 4px solid var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 5px solid var(--muted);
+}
+
+.alarm-state {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  vertical-align: 0.1em;
+  background: var(--danger);
+  border-radius: 4px;
+}
+
+.alarm-ended .alarm-state {
+  color: var(--text);
+  background: #3a4552;
+}
+
+.alarm-panel li .small {
+  margin-top: 0.2rem;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  opacity: 0.85;
 }
 
 .alarm-panel p {
@@ -1265,9 +1323,33 @@ tbody tr:hover {
   opacity: 0.85;
 }
 
+.alarm-panel button {
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.alarm-panel button.acknowledge {
+  color: #2c0d0e;
+  background: #fff;
+  border-color: #fff;
+  font-weight: 700;
+}
+
+.alarm-panel button.acknowledge:hover:not(:disabled) {
+  background: #ffe1e1;
+}
+
+.alarm-panel button.primary {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  margin-bottom: 0.9rem;
+}
+
 @keyframes alarm-flash {
   50% {
-    background: #9e2a22;
+    background: linear-gradient(180deg, #a3241f, #6b1513);
     border-color: #ffb3ad;
   }
 }
@@ -1281,37 +1363,92 @@ tbody tr:hover {
 @media (prefers-reduced-motion: reduce) {
   .alarm-flashing {
     animation: none;
-    background: #9e2a22;
+    background: linear-gradient(180deg, #8e221d, #5a1211);
+  }
+
+  .feed-live .status-dot {
+    animation: none;
   }
 }
 
-/* Audit log */
+.alarm-offline {
+  margin-bottom: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 10px;
+}
+
+.alarm-offline p {
+  opacity: 1;
+  margin: 0 0 0.5rem;
+}
+
+.alarm-panel .alarm-offline button {
+  color: var(--accent-ink);
+  background: transparent;
+  border-color: var(--accent-ink);
+}
+
+/* ---- Audit log ----------------------------------------------------------- */
 
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 0.75rem;
-  margin-bottom: 1rem;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
 }
 
 .filters label {
+  flex: 1 1 10rem;
   margin-bottom: 0;
+}
+
+.filters button {
+  padding-block: 0.66rem;
 }
 
 /* A link that looks like a button, for the CSV download */
 .button-link {
-  padding: 0.5rem 1rem;
-  color: #14181d;
-  background: var(--accent);
-  border-radius: 6px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  color: var(--accent-ink);
+  background: linear-gradient(180deg, #ffc247, var(--accent));
+  border-radius: var(--radius-small);
+  font-size: 0.9rem;
+  font-weight: 700;
   text-decoration: none;
+  box-shadow: 0 6px 18px rgba(255, 176, 32, 0.22);
+}
+
+.button-link:hover {
+  background: #ffc247;
 }
 
 .table-scroll {
   overflow-x: auto;
   margin-bottom: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+}
+
+.table-scroll table {
+  font-size: 0.9rem;
+}
+
+.table-scroll thead {
+  background: var(--inset);
+}
+
+.table-scroll tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .audit-table td {
@@ -1329,29 +1466,111 @@ tbody tr:hover {
   overflow-wrap: anywhere;
 }
 
+.audit-time {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .nowrap {
   white-space: nowrap;
 }
 
-.audit-alarm td {
+.audit-alarm {
+  background: rgba(255, 95, 95, 0.06);
+}
+
+.event {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.event::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.event-alarm {
   color: var(--danger);
 }
 
-.alarm-offline {
-  margin-bottom: 0.75rem;
-  padding: 0.6rem 0.75rem;
-  color: #14181d;
-  background: var(--accent);
-  border-radius: 6px;
+.event-worker {
+  color: var(--ok);
 }
 
-.alarm-offline p {
-  opacity: 1;
-  margin: 0 0 0.5rem;
+.event-permit {
+  color: var(--accent);
 }
 
-.alarm-offline button {
-  border-color: #14181d;
+.event-account {
+  color: var(--info);
+}
+
+/* ---- Users ---------------------------------------------------------------- */
+
+.user-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+
+tr.muted .user-name {
+  font-weight: 400;
+}
+
+.account-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.account-state .status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.account-state.on .status-dot {
+  background: var(--ok);
+}
+
+.account-state.off .status-dot {
+  background: var(--danger);
+}
+
+.user-actions .actions button {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.82rem;
+}
+
+.user-actions .entry-form {
+  margin-top: 0.5rem;
+}
+
+.user-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  column-gap: 1.25rem;
+  align-items: end;
+}
+
+.user-form h2,
+.user-form p,
+.user-form button {
+  grid-column: 1 / -1;
+}
+
+.user-form button {
+  justify-self: start;
+}
+
+.space-form {
+  border-color: rgba(255, 176, 32, 0.45);
 }
 
 /* Read out by screen readers, but not shown on screen */
@@ -1362,8 +1581,4 @@ tbody tr:hover {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.user-actions .entry-form {
-  margin-top: 0.5rem;
 }
