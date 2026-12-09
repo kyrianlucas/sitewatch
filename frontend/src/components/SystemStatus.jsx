@@ -31,6 +31,7 @@ export default function SystemStatus() {
 
   return (
     <span className={`status status-${status}`} role="status">
+      <span className="status-dot" aria-hidden="true" />
       {MESSAGES[status]}
     </span>
   )

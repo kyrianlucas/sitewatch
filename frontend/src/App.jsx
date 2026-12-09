@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, setLoggedOutHandler } from './api.js'
+import Avatar from './components/Avatar.jsx'
+import {
+  GridIcon,
+  KeyIcon,
+  ListIcon,
+  LogOutIcon,
+  LogoMark,
+  UsersIcon,
+} from './components/icons.jsx'
 import SystemStatus from './components/SystemStatus.jsx'
 import AuditPage from './pages/AuditPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
@@ -48,35 +57,37 @@ export default function App() {
     }
   }
 
+  // One nav button. Supervisors see every page; attendants only see Spaces.
+  function navButton(name, label, icon) {
+    return (
+      <button
+        className="nav-link"
+        aria-current={page === name ? 'page' : undefined}
+        onClick={() => setPage(name)}
+      >
+        {icon}
+        <span>{label}</span>
+      </button>
+    )
+  }
+
   return (
     <>
       <header className="topbar">
-        <strong className="brand">SiteWatch</strong>
+        <div className="brand">
+          <LogoMark />
+          <div>
+            <strong>SiteWatch</strong>
+            <span>Confined space monitor</span>
+          </div>
+        </div>
         {user && (
-          <nav>
-            <button
-              className="link"
-              aria-current={page === 'spaces' ? 'page' : undefined}
-              onClick={() => setPage('spaces')}
-            >
-              Spaces
-            </button>
+          <nav aria-label="Pages">
+            {navButton('spaces', 'Spaces', <GridIcon />)}
             {user.role === 'supervisor' && (
               <>
-                <button
-                  className="link"
-                  aria-current={page === 'audit' ? 'page' : undefined}
-                  onClick={() => setPage('audit')}
-                >
-                  Audit log
-                </button>
-                <button
-                  className="link"
-                  aria-current={page === 'users' ? 'page' : undefined}
-                  onClick={() => setPage('users')}
-                >
-                  Users
-                </button>
+                {navButton('audit', 'Audit log', <ListIcon />)}
+                {navButton('users', 'Users', <UsersIcon />)}
               </>
             )}
           </nav>
@@ -84,17 +95,26 @@ export default function App() {
         <SystemStatus />
         {user && (
           <div className="account">
-            <span>
-              {user.full_name} <span className="badge">{user.role}</span>
-            </span>
+            <div className="who">
+              <Avatar name={user.full_name} size="small" />
+              <div>
+                <strong>{user.full_name}</strong>
+                <span className={`role role-${user.role}`}>{user.role}</span>
+              </div>
+            </div>
             <button
-              className="link"
+              className="icon-button"
               aria-current={page === 'password' ? 'page' : undefined}
               onClick={() => setPage('password')}
+              title="Change password"
             >
-              Change password
+              <KeyIcon />
+              <span className="visually-hidden">Change password</span>
             </button>
-            <button onClick={logOut}>Log out</button>
+            <button className="icon-button" onClick={logOut} title="Log out">
+              <LogOutIcon />
+              <span className="visually-hidden">Log out</span>
+            </button>
           </div>
         )}
       </header>
