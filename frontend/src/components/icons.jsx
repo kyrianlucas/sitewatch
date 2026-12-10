@@ -32,12 +32,12 @@ export function LogoMark({ size = 32 }) {
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M16 1.5 29 9v14L16 30.5 3 23V9z" fill="var(--accent)" />
+      <path d="M16 1.5 29 9v14L16 30.5 3 23V9z" fill="var(--hazard)" />
       <path
         d="M7.5 16s3.4-5.5 8.5-5.5 8.5 5.5 8.5 5.5-3.4 5.5-8.5 5.5S7.5 16 7.5 16z"
-        fill="var(--accent-ink)"
+        fill="var(--hazard-ink)"
       />
-      <circle cx="16" cy="16" r="2.6" fill="var(--accent)" />
+      <circle cx="16" cy="16" r="2.6" fill="var(--hazard)" />
     </svg>
   )
 }
@@ -163,5 +163,18 @@ export const UnlockIcon = ({ size = 16 }) => (
   <Icon size={size}>
     <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
     <path d="M8 10.5V7a4 4 0 0 1 7.7-1.5" />
+  </Icon>
+)
+
+export const SunIcon = ({ size = 18 }) => (
+  <Icon size={size}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </Icon>
+)
+
+export const MoonIcon = ({ size = 18 }) => (
+  <Icon size={size}>
+    <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />
   </Icon>
 )

@@ -7,9 +7,12 @@ import {
   ListIcon,
   LogOutIcon,
   LogoMark,
+  MoonIcon,
+  SunIcon,
   UsersIcon,
 } from './components/icons.jsx'
 import SystemStatus from './components/SystemStatus.jsx'
+import { useTheme } from './theme.js'
 import AuditPage from './pages/AuditPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import PasswordPage from './pages/PasswordPage.jsx'
@@ -22,6 +25,7 @@ export default function App() {
   const [state, setState] = useState('loading')
   const [page, setPage] = useState('spaces')
   const [logoutError, setLogoutError] = useState('')
+  const { theme, toggleTheme } = useTheme()
 
   const showLogin = useCallback(() => {
     setUser(null)
@@ -93,6 +97,15 @@ export default function App() {
           </nav>
         )}
         <SystemStatus />
+        <button
+          className="icon-button"
+          onClick={toggleTheme}
+          aria-pressed={theme === 'dark'}
+          title={theme === 'dark' ? 'Switch to bright colours' : 'Switch to dark mode'}
+        >
+          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          <span className="visually-hidden">Dark mode</span>
+        </button>
         {user && (
           <div className="account">
             <div className="who">

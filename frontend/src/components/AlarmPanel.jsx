@@ -82,47 +82,52 @@ export default function AlarmPanel({ spaces, connected, onChanged }) {
   if (alarms.length === 0) return null
 
   return (
-    <section
-      className={`alarm-panel ${needsAcknowledging ? 'alarm-flashing' : ''}`}
-      aria-label="Alarms"
-    >
-      <div className="alarm-heading">
-        <span className="alarm-icon">
-          <SirenIcon />
-        </span>
-        <h2>
-          {alarms.length} alarm{alarms.length === 1 ? '' : 's'}
-          {needsAcknowledging ? ': acknowledge to silence' : ''}
-        </h2>
-      </div>
-      {!connected && (
-        <div className="alarm-offline" role="alert">
-          <p>
-            <strong>Cannot reach the server.</strong> These alarms may be out of date, new
-            alarms will not show, and Acknowledge will not work until it reconnects. Check the
-            space in person.
-          </p>
-          {needsAcknowledging && !mutedOffline && (
-            <button onClick={() => setMutedOffline(true)}>Mute until reconnected</button>
-          )}
-          {mutedOffline && <p className="small">Sound muted. It comes back when the server does.</p>}
+    <>
+      {/* Red flashes around the edge of the whole screen, in time with the beeps,
+          so the alarm is seen even while scrolled down to another space */}
+      {needsAcknowledging && <div className="alarm-screen" aria-hidden="true" />}
+      <section
+        className={`alarm-panel ${needsAcknowledging ? 'alarm-flashing' : ''}`}
+        aria-label="Alarms"
+      >
+        <div className="alarm-heading">
+          <span className="alarm-icon">
+            <SirenIcon />
+          </span>
+          <h2>
+            {alarms.length} alarm{alarms.length === 1 ? '' : 's'}
+            {needsAcknowledging ? ': acknowledge to silence' : ''}
+          </h2>
         </div>
-      )}
-      {blocked && !mutedOffline && (
-        <button className="primary" onClick={allowSound}>
-          Turn on alarm sound
-        </button>
-      )}
-      {/* role="alert" makes screen readers announce new alarms straight away */}
-      <ul role="alert">
-        {alarms.map(({ alarm, spaceName }) => (
-          <AlarmRow key={alarm.id} alarm={alarm} spaceName={spaceName} onChanged={onChanged} />
-        ))}
-      </ul>
-      <p className="small">
-        An alarm stays here until the danger has ended and someone has acknowledged it. No one
-        can enter a space while it has an alarm here, but people can always come out.
-      </p>
-    </section>
+        {!connected && (
+          <div className="alarm-offline" role="alert">
+            <p>
+              <strong>Cannot reach the server.</strong> These alarms may be out of date, new
+              alarms will not show, and Acknowledge will not work until it reconnects. Check the
+              space in person.
+            </p>
+            {needsAcknowledging && !mutedOffline && (
+              <button onClick={() => setMutedOffline(true)}>Mute until reconnected</button>
+            )}
+            {mutedOffline && <p className="small">Sound muted. It comes back when the server does.</p>}
+          </div>
+        )}
+        {blocked && !mutedOffline && (
+          <button className="primary" onClick={allowSound}>
+            Turn on alarm sound
+          </button>
+        )}
+        {/* role="alert" makes screen readers announce new alarms straight away */}
+        <ul role="alert">
+          {alarms.map(({ alarm, spaceName }) => (
+            <AlarmRow key={alarm.id} alarm={alarm} spaceName={spaceName} onChanged={onChanged} />
+          ))}
+        </ul>
+        <p className="small">
+          An alarm stays here until the danger has ended and someone has acknowledged it. No one
+          can enter a space while it has an alarm here, but people can always come out.
+        </p>
+      </section>
+    </>
   )
 }

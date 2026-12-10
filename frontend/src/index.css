@@ -1,14 +1,89 @@
 /* ---------------------------------------------------------------------------
-   Theme: a dark control-room screen with hazard-amber highlights.
-   Every colour lives here, so the rest of the file only uses these names.
+   Themes. Every colour lives here, so the rest of the file only uses these names.
+   The default is bright and colourful; [data-theme='dark'] is the night-shift
+   control-room look. The switch in the top bar changes between them.
    --------------------------------------------------------------------------- */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --font: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
   /* Readings and timers use fixed-width digits, like a real gas monitor's display */
   --mono: 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', ui-monospace, Consolas, monospace;
 
+  --bg: #f4f3fb;
+  --panel: #ffffff;
+  --panel-raised: #ffffff;
+  --inset: #f6f5fc;
+  --border: #e4e3f0;
+  --border-strong: #cfcde2;
+  --text: #17142e;
+  --muted: #5d5a7a;
+  --hover-bg: #f1effc;
+  --hover-border: #a99ce6;
+  --row-hover: rgba(109, 40, 217, 0.04);
+  --track: #e6e4f2;
+  --track-mark: rgba(23, 20, 46, 0.18);
+
+  /* Buttons, the current tab and headings: a violet-to-pink gradient */
+  --primary: #6d28d9;
+  --primary-2: #c2185b;
+  --primary-ink: #ffffff;
+  --primary-soft: rgba(109, 40, 217, 0.1);
+  --primary-glow: rgba(109, 40, 217, 0.28);
+
+  /* Amber means "getting close" or "check this"; hazard is the stripe and logo colour */
+  --accent: #b45309;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --hazard: #ffb020;
+  --hazard-ink: #1b1302;
+  --ok: #047857;
+  --ok-soft: rgba(16, 185, 129, 0.12);
+  --info: #1d4ed8;
+  --info-soft: rgba(59, 130, 246, 0.12);
+  --danger: #dc2626;
+  --danger-soft: rgba(239, 68, 68, 0.1);
+  --danger-text: #b91c1c;
+
+  /* The top bar and the login panel are the colourful part of the page */
+  --bar-bg: linear-gradient(100deg, #3b0f8c 0%, #6d28d9 45%, #c2185b 100%);
+  --bar-text: #ffffff;
+  --bar-muted: rgba(255, 255, 255, 0.8);
+  --bar-chip: rgba(255, 255, 255, 0.14);
+  --bar-chip-border: rgba(255, 255, 255, 0.3);
+  --bar-ok: #a7f3d0;
+  --bar-danger: #fecaca;
+  --bar-supervisor: #fde68a;
+  --bar-attendant: #bfdbfe;
+  --nav-active-bg: #ffffff;
+  --nav-active-text: #5b21b6;
+
+  /* Each number in the summary strip has its own colour */
+  --tone-1: #7c3aed;
+  --tone-2: #059669;
+  --tone-3: #2563eb;
+  --tone-4: #db2777;
+
+  --glow-1: rgba(124, 58, 237, 0.16);
+  --glow-2: rgba(236, 72, 153, 0.13);
+  --glow-3: rgba(34, 211, 238, 0.13);
+  --grid-line: rgba(40, 30, 110, 0.035);
+  --avatar-text: 32%;
+  --avatar-bg: 92%;
+  --avatar-border: 80%;
+
+  --radius: 14px;
+  --radius-small: 9px;
+  --shadow: 0 1px 2px rgba(30, 20, 80, 0.06), 0 10px 28px rgba(30, 20, 80, 0.08);
+
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
   --bg: #090d12;
   --panel: #111820;
   --panel-raised: #17202a;
@@ -17,26 +92,54 @@
   --border-strong: #31445a;
   --text: #e7edf4;
   --muted: #8d9db1;
+  --hover-bg: #1d2834;
+  --hover-border: #4a6584;
+  --row-hover: rgba(255, 255, 255, 0.02);
+  --track: #1c2733;
+  --track-mark: rgba(255, 255, 255, 0.18);
+
+  --primary: #ffb020;
+  --primary-2: #ffc247;
+  --primary-ink: #1b1302;
+  --primary-soft: rgba(255, 176, 32, 0.14);
+  --primary-glow: rgba(255, 176, 32, 0.22);
 
   --accent: #ffb020;
   --accent-soft: rgba(255, 176, 32, 0.14);
-  --accent-ink: #1b1302;
   --ok: #34d399;
   --ok-soft: rgba(52, 211, 153, 0.13);
   --info: #60a5fa;
   --info-soft: rgba(96, 165, 250, 0.14);
   --danger: #ff5f5f;
   --danger-soft: rgba(255, 95, 95, 0.14);
+  --danger-text: #ffd0d0;
 
-  --radius: 14px;
-  --radius-small: 9px;
+  --bar-bg: rgba(13, 19, 26, 0.86);
+  --bar-text: #e7edf4;
+  --bar-muted: #8d9db1;
+  --bar-chip: #0c1218;
+  --bar-chip-border: #223041;
+  --bar-ok: #34d399;
+  --bar-danger: #ff5f5f;
+  --bar-supervisor: #ffb020;
+  --bar-attendant: #60a5fa;
+  --nav-active-bg: #ffb020;
+  --nav-active-text: #1b1302;
+
+  --tone-1: #ffb020;
+  --tone-2: #34d399;
+  --tone-3: #60a5fa;
+  --tone-4: #f472b6;
+
+  --glow-1: rgba(255, 176, 32, 0.08);
+  --glow-2: rgba(255, 176, 32, 0.04);
+  --glow-3: transparent;
+  --grid-line: rgba(255, 255, 255, 0.022);
+  --avatar-text: 80%;
+  --avatar-bg: 22%;
+  --avatar-border: 34%;
+
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px rgba(0, 0, 0, 0.35);
-
-  font-family: var(--font);
-  color: var(--text);
-  background: var(--bg);
-  line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -46,11 +149,13 @@
 body {
   min-height: 100vh;
   margin: 0;
-  /* A soft amber glow at the top and a faint engineering grid behind everything */
+  /* Soft colour glows and a faint engineering grid behind everything */
   background:
-    radial-gradient(1200px 500px at 50% -200px, rgba(255, 176, 32, 0.09), transparent 70%),
-    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 32px 32px,
+    radial-gradient(900px 520px at 0% 0%, var(--glow-1), transparent 65%),
+    radial-gradient(800px 520px at 100% 0%, var(--glow-2), transparent 65%),
+    radial-gradient(1000px 600px at 50% 110%, var(--glow-3), transparent 65%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 32px 32px,
     var(--bg);
   background-attachment: fixed;
 }
@@ -94,8 +199,9 @@ main {
   align-items: center;
   gap: 0.75rem 1.5rem;
   padding: 0.8rem 1.5rem;
-  background: rgba(13, 19, 26, 0.86);
-  border-bottom: 1px solid var(--border);
+  color: var(--bar-text);
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--bar-chip-border);
   backdrop-filter: blur(12px);
 }
 
@@ -105,7 +211,7 @@ main {
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
-  background: repeating-linear-gradient(-45deg, var(--accent) 0 10px, #111 10px 20px);
+  background: repeating-linear-gradient(-45deg, var(--hazard) 0 10px, #111 10px 20px);
 }
 
 .brand {
@@ -124,7 +230,7 @@ main {
 .brand span {
   display: block;
   font-size: 0.72rem;
-  color: var(--muted);
+  color: var(--bar-muted);
   letter-spacing: 0.04em;
 }
 
@@ -132,8 +238,8 @@ nav {
   display: flex;
   gap: 0.25rem;
   padding: 0.25rem;
-  background: var(--inset);
-  border: 1px solid var(--border);
+  background: var(--bar-chip);
+  border: 1px solid var(--bar-chip-border);
   border-radius: 999px;
 }
 
@@ -142,21 +248,23 @@ nav {
   align-items: center;
   gap: 0.45rem;
   padding: 0.4rem 0.9rem;
-  color: var(--muted);
+  color: var(--bar-muted);
+  background: transparent;
   border: 0;
   border-radius: 999px;
 }
 
 .nav-link:hover:not(:disabled) {
-  color: var(--text);
-  background: var(--panel-raised);
+  color: var(--bar-text);
+  background: var(--bar-chip);
 }
 
 .nav-link[aria-current='page'],
 .nav-link[aria-current='page']:hover:not(:disabled) {
-  color: var(--accent-ink);
-  background: var(--accent);
+  color: var(--nav-active-text);
+  background: var(--nav-active-bg);
   font-weight: 600;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
 }
 
 .account {
@@ -186,11 +294,19 @@ nav {
 }
 
 .role-supervisor {
-  color: var(--accent);
+  color: var(--primary);
 }
 
 .role-attendant {
   color: var(--info);
+}
+
+.topbar .role-supervisor {
+  color: var(--bar-supervisor);
+}
+
+.topbar .role-attendant {
+  color: var(--bar-attendant);
 }
 
 .icon-button {
@@ -199,14 +315,17 @@ nav {
   width: 2.3rem;
   height: 2.3rem;
   padding: 0;
-  color: var(--muted);
+  color: var(--bar-text);
+  background: var(--bar-chip);
+  border-color: var(--bar-chip-border);
   border-radius: 50%;
 }
 
 .icon-button:hover:not(:disabled),
 .icon-button[aria-current='page'] {
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--nav-active-text);
+  background: var(--nav-active-bg);
+  border-color: var(--nav-active-bg);
 }
 
 /* "System online", with a dot that gently pulses while all is well */
@@ -217,9 +336,10 @@ nav {
   margin-left: auto;
   padding: 0.3rem 0.75rem;
   font-size: 0.82rem;
-  color: var(--muted);
-  background: var(--inset);
-  border: 1px solid var(--border);
+  font-weight: 500;
+  color: var(--bar-muted);
+  background: var(--bar-chip);
+  border: 1px solid var(--bar-chip-border);
   border-radius: 999px;
 }
 
@@ -231,22 +351,22 @@ nav {
 }
 
 .status-online {
-  color: var(--ok);
+  color: var(--bar-ok);
 }
 
 .status-online .status-dot {
-  background: var(--ok);
+  background: var(--bar-ok);
   box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
   animation: pulse 2s infinite;
 }
 
 .status-offline {
-  color: var(--danger);
-  border-color: var(--danger);
+  color: var(--bar-danger);
+  border-color: var(--bar-danger);
 }
 
 .status-offline .status-dot {
-  background: var(--danger);
+  background: var(--bar-danger);
 }
 
 @keyframes pulse {
@@ -307,13 +427,13 @@ select {
 
 input:hover,
 select:hover {
-  border-color: #46607d;
+  border-color: var(--hover-border);
 }
 
 input:focus,
 select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
   outline: none;
 }
 
@@ -335,8 +455,8 @@ button {
 }
 
 button:hover:not(:disabled) {
-  border-color: #4a6584;
-  background: #1d2834;
+  border-color: var(--hover-border);
+  background: var(--hover-bg);
 }
 
 button:active:not(:disabled) {
@@ -349,21 +469,22 @@ button:disabled {
 }
 
 button.primary {
-  color: var(--accent-ink);
-  background: linear-gradient(180deg, #ffc247, var(--accent));
-  border-color: var(--accent);
+  color: var(--primary-ink);
+  background: linear-gradient(120deg, var(--primary), var(--primary-2));
+  border-color: transparent;
   font-weight: 700;
-  box-shadow: 0 6px 18px rgba(255, 176, 32, 0.22);
+  box-shadow: 0 6px 18px var(--primary-glow);
 }
 
 button.primary:hover:not(:disabled) {
-  background: #ffc247;
-  border-color: #ffc247;
+  background: linear-gradient(120deg, var(--primary), var(--primary-2));
+  border-color: transparent;
+  filter: brightness(1.08);
 }
 
 button.danger {
   color: var(--danger);
-  border-color: rgba(255, 95, 95, 0.5);
+  border-color: var(--danger);
 }
 
 button.danger:hover:not(:disabled) {
@@ -377,7 +498,7 @@ button.wide {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -403,7 +524,7 @@ th {
 }
 
 tbody tr:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--row-hover);
 }
 
 .badge {
@@ -430,9 +551,9 @@ tbody tr:hover {
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: hsl(var(--hue) 85% 80%);
-  background: hsl(var(--hue) 45% 22%);
-  border: 1px solid hsl(var(--hue) 45% 34%);
+  color: hsl(var(--hue) 70% var(--avatar-text));
+  background: hsl(var(--hue) 75% var(--avatar-bg));
+  border: 1px solid hsl(var(--hue) 60% var(--avatar-border));
   border-radius: 50%;
 }
 
@@ -475,7 +596,8 @@ tbody tr:hover {
   padding: 2.75rem 2.5rem;
   background:
     radial-gradient(500px 300px at 0% 0%, rgba(255, 176, 32, 0.16), transparent 70%),
-    linear-gradient(160deg, #18212b, #0e141b);
+    var(--bar-bg);
+  color: var(--bar-text);
   border-right: 1px solid var(--border);
 }
 
@@ -484,7 +606,7 @@ tbody tr:hover {
   position: absolute;
   inset: auto 0 0;
   height: 8px;
-  background: repeating-linear-gradient(-45deg, var(--accent) 0 12px, #111 12px 24px);
+  background: repeating-linear-gradient(-45deg, var(--hazard) 0 12px, #111 12px 24px);
   opacity: 0.9;
 }
 
@@ -496,12 +618,12 @@ tbody tr:hover {
 }
 
 .login-intro h1 span {
-  color: var(--accent);
+  color: var(--hazard);
 }
 
 .login-intro p {
   max-width: 26rem;
-  color: var(--muted);
+  color: var(--bar-muted);
 }
 
 .login-intro ul {
@@ -523,8 +645,8 @@ tbody tr:hover {
   padding: 0.4rem;
   width: 2rem;
   height: 2rem;
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--hazard);
+  background: var(--bar-chip);
   border-radius: 8px;
 }
 
@@ -648,7 +770,7 @@ tbody tr:hover {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--primary);
 }
 
 .title-row {
@@ -678,14 +800,14 @@ tbody tr:hover {
   padding: 0.8rem 1rem;
   color: var(--accent);
   background: var(--accent-soft);
-  border: 1px solid rgba(255, 176, 32, 0.45);
+  border: 1px solid var(--accent);
   border-radius: var(--radius-small);
 }
 
 .feed-live {
   color: var(--ok);
   background: var(--ok-soft);
-  border-color: rgba(52, 211, 153, 0.4);
+  border-color: var(--ok);
 }
 
 .feed-live .status-dot {
@@ -696,7 +818,7 @@ tbody tr:hover {
 .feed-lost {
   color: var(--accent);
   background: var(--accent-soft);
-  border-color: rgba(255, 176, 32, 0.45);
+  border-color: var(--accent);
 }
 
 .feed-lost .status-dot {
@@ -730,6 +852,22 @@ tbody tr:hover {
   margin: 0 0 1.5rem;
 }
 
+.summary-item:nth-child(1) {
+  --tone: var(--tone-1);
+}
+
+.summary-item:nth-child(2) {
+  --tone: var(--tone-2);
+}
+
+.summary-item:nth-child(3) {
+  --tone: var(--tone-3);
+}
+
+.summary-item:nth-child(4) {
+  --tone: var(--tone-4);
+}
+
 .summary-item {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -748,8 +886,8 @@ tbody tr:hover {
   place-items: center;
   width: 2.6rem;
   height: 2.6rem;
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
   border-radius: 10px;
 }
 
@@ -768,7 +906,7 @@ tbody tr:hover {
 
 .summary-danger {
   border-color: var(--danger);
-  background: linear-gradient(180deg, rgba(255, 95, 95, 0.16), var(--panel));
+  background: linear-gradient(180deg, var(--danger-soft), var(--panel));
 }
 
 .summary-danger .summary-icon {
@@ -856,7 +994,7 @@ tbody tr:hover {
 .permit-open {
   color: var(--ok);
   background: var(--ok-soft);
-  border-color: rgba(52, 211, 153, 0.4);
+  border-color: var(--ok);
 }
 
 .permit-closed {
@@ -918,13 +1056,13 @@ tbody tr:hover {
 
 .gas-rising {
   --level: var(--accent);
-  border-color: rgba(255, 176, 32, 0.45);
+  border-color: var(--accent);
 }
 
 .gas-danger {
   --level: var(--danger);
   border-color: var(--danger);
-  background: linear-gradient(180deg, rgba(255, 95, 95, 0.2), rgba(255, 95, 95, 0.06));
+  background: linear-gradient(180deg, var(--danger-soft), transparent);
 }
 
 .gas-top {
@@ -957,7 +1095,7 @@ tbody tr:hover {
 }
 
 .gas-danger .gas-value {
-  color: #ffd0d0;
+  color: var(--danger-text);
 }
 
 .gas-value small {
@@ -978,7 +1116,7 @@ tbody tr:hover {
 .meter {
   position: relative;
   height: 5px;
-  background: #1c2733;
+  background: var(--track);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -998,7 +1136,7 @@ tbody tr:hover {
   bottom: 0;
   left: 50%;
   width: 1px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--track-mark);
 }
 
 .meter-band {
@@ -1010,7 +1148,7 @@ tbody tr:hover {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(52, 211, 153, 0.35);
+  background: color-mix(in srgb, var(--ok) 38%, transparent);
   border-radius: 999px;
 }
 
@@ -1094,14 +1232,14 @@ tbody tr:hover {
 .occupancy-slots span {
   width: 9px;
   height: 14px;
-  background: #1c2733;
+  background: var(--track);
   border: 1px solid var(--border-strong);
   border-radius: 3px;
 }
 
 .occupancy-slots span.taken {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 .occupants ul {
@@ -1156,7 +1294,7 @@ tbody tr:hover {
 
 .countdown-bar {
   height: 4px;
-  background: #1c2733;
+  background: var(--track);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -1179,7 +1317,7 @@ tbody tr:hover {
 
 .person.overdue {
   border-color: var(--danger);
-  background: linear-gradient(180deg, rgba(255, 95, 95, 0.16), var(--inset));
+  background: linear-gradient(180deg, var(--danger-soft), var(--inset));
 }
 
 .person.overdue .countdown-time,
@@ -1212,7 +1350,7 @@ tbody tr:hover {
 
 .entry-blocked {
   color: var(--danger);
-  border-color: rgba(255, 95, 95, 0.55);
+  border-color: var(--danger);
   background: var(--danger-soft);
 }
 
@@ -1357,9 +1495,9 @@ tbody tr:hover {
 }
 
 .alarm-panel button.primary {
-  color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--hazard-ink);
+  background: var(--hazard);
+  border-color: var(--hazard);
   margin-bottom: 0.9rem;
 }
 
@@ -1370,6 +1508,32 @@ tbody tr:hover {
   }
 }
 
+/* The screen edges flash red twice every second, in time with the two-tone beep.
+   It sits on top of everything but lets clicks through, so Acknowledge still works. */
+.alarm-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.06) 40%, rgba(220, 38, 38, 0.5) 100%);
+  box-shadow:
+    inset 0 0 0 8px #ef4444,
+    inset 0 0 140px 40px rgba(239, 68, 68, 0.6);
+  animation: alarm-beep 1s infinite;
+}
+
+@keyframes alarm-beep {
+  0%,
+  25% {
+    opacity: 1;
+  }
+  18%,
+  43%,
+  100% {
+    opacity: 0.08;
+  }
+}
+
 /* Flash until someone acknowledges, so it catches the eye from across a room */
 .alarm-flashing {
   animation: alarm-flash 1s steps(1) infinite;
@@ -1377,6 +1541,11 @@ tbody tr:hover {
 
 /* Some people get unwell from flashing. For them, a steady bright red instead. */
 @media (prefers-reduced-motion: reduce) {
+  .alarm-screen {
+    animation: none;
+    opacity: 0.75;
+  }
+
   .alarm-flashing {
     animation: none;
     background: linear-gradient(180deg, #8e221d, #5a1211);
@@ -1390,8 +1559,8 @@ tbody tr:hover {
 .alarm-offline {
   margin-bottom: 0.9rem;
   padding: 0.75rem 0.9rem;
-  color: var(--accent-ink);
-  background: var(--accent);
+  color: var(--hazard-ink);
+  background: var(--hazard);
   border-radius: 10px;
 }
 
@@ -1401,9 +1570,9 @@ tbody tr:hover {
 }
 
 .alarm-panel .alarm-offline button {
-  color: var(--accent-ink);
+  color: var(--hazard-ink);
   background: transparent;
-  border-color: var(--accent-ink);
+  border-color: var(--hazard-ink);
 }
 
 /* ---- Audit log ----------------------------------------------------------- */
@@ -1435,17 +1604,17 @@ tbody tr:hover {
   align-items: center;
   gap: 0.45rem;
   padding: 0.55rem 1rem;
-  color: var(--accent-ink);
-  background: linear-gradient(180deg, #ffc247, var(--accent));
+  color: var(--primary-ink);
+  background: linear-gradient(120deg, var(--primary), var(--primary-2));
   border-radius: var(--radius-small);
   font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 6px 18px rgba(255, 176, 32, 0.22);
+  box-shadow: 0 6px 18px var(--primary-glow);
 }
 
 .button-link:hover {
-  background: #ffc247;
+  filter: brightness(1.08);
 }
 
 .table-scroll {
@@ -1493,7 +1662,7 @@ tbody tr:hover {
 }
 
 .audit-alarm {
-  background: rgba(255, 95, 95, 0.06);
+  background: var(--danger-soft);
 }
 
 .event {
@@ -1586,7 +1755,7 @@ tr.muted .user-name {
 }
 
 .space-form {
-  border-color: rgba(255, 176, 32, 0.45);
+  border-color: var(--accent);
 }
 
 /* Read out by screen readers, but not shown on screen */
