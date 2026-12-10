@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'sitewatch-theme'
 
+// The colour phone browsers use for their address bar, to match the top bar
+const BAR_COLOURS = { vibrant: '#6d28d9', dark: '#090d12' }
+
 function savedTheme() {
   try {
     return localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'vibrant'
@@ -19,6 +22,7 @@ export function useTheme() {
     // The stylesheet switches colours on <html data-theme="dark">
     if (theme === 'dark') document.documentElement.dataset.theme = 'dark'
     else delete document.documentElement.dataset.theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLOURS[theme])
     try {
       localStorage.setItem(STORAGE_KEY, theme)
     } catch {
