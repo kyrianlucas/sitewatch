@@ -50,6 +50,8 @@ live gas levels, the people inside, and loud, unmissable alarms.
 - **Overdue check-in** alarm when a worker's check is late.
 - **Lost sensor** alarm when no reading has arrived for 10 seconds.
 - Alarms flash, sound a two-tone beep, change the browser tab title, and are logged.
+- While an alarm waits to be acknowledged, the edges of the whole screen flash red in
+  time with the beep, so it is seen even when scrolled down to another space.
 - **One alarm per event**, with a start, an end and the worst level reached, rather
   than one alarm per reading.
 - **Acknowledge** silences the sound but does not end the alarm. An alarm stays on
@@ -61,6 +63,13 @@ live gas levels, the people inside, and loud, unmissable alarms.
 - Every change is recorded: permits, entries, check-ins, exits, alarms, accounts.
 - Supervisors can filter it by space, event and date, and download it as a CSV file.
 - **Append-only:** the database itself refuses to change or delete a log entry.
+
+**Look and feel**
+- Bright colours by default, and a dark mode for night shifts or dim rooms, switched
+  with the moon/sun button. The browser remembers the choice.
+- Works on phones: the layout narrows to one column and the header scrolls away.
+- People who turn off animations in their computer's settings get steady colours
+  instead of flashing.
 
 **Accounts**
 - Two roles: *attendant* (record entries, acknowledge alarms) and *supervisor*
@@ -149,6 +158,8 @@ frontend/src/
   components/        pieces of the page: space cards, gas tiles, alarm panel
   live.js            the WebSocket connection, reconnecting by itself
   alarmSound.js      the alarm beep, made in the browser
+  theme.js           bright or dark mode, remembered in the browser
+  index.css          every style; all colours are named once per theme at the top
 ```
 
 ## Run it
